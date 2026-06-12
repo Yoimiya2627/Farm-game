@@ -1,0 +1,275 @@
+import Phaser from 'phaser';
+import type { Store } from '../core/store';
+import type { GameState, Plot } from '../state/types';
+import { farmLayout, plotCenter, plotRect } from './coords';
+import { palette } from './palette';
+import { createFarmTextures, textureKeys } from './textures';
+
+export type SceneTapDetail =
+  | { kind: 'plot'; plotIndex: number; screenX: number; screenY: number }
+  | { kind: 'house'; screenX: number; screenY: number }
+  | { kind: 'pond'; screenX: number; screenY: number };
+
+export interface FarmSceneDeps {
+  store: Store<GameState>;
+}
+
+interface PlotView {
+  base: Phaser.GameObjects.Image;
+  crop: Phaser.GameObjects.Image;
+  droplet: Phaser.GameObjects.Image;
+  matureBadge: Phaser.GameObjects.Container;
+}
+
+export class FarmScene extends Phaser.Scene {
+  private readonly store: Store<GameState>;
+  private readonly plotViews: PlotView[] = [];
+  private dirty = true;
+  private unsubscribeStore: (() => void) | undefined;
+
+  constructor({ store }: FarmSceneDeps) {
+    super('FarmScene');
+    this.store = store;
+  }
+
+  create(): void {
+    createFarmTextures(this);
+    this.composeFarm();
+    this.createPlotViews();
+    this.createInputZones();
+
+    this.unsubscribeStore = this.store.subscribe(() => {
+      this.dirty = true;
+    });
+    this.events.once('shutdown', () => this.unsubscribeStore?.());
+    this.dirty = true;
+  }
+
+  update(): void {
+    if (!this.dirty) {
+      return;
+    }
+
+    this.reconcilePlots(this.store.getState());
+    this.dirty = false;
+  }
+
+  private composeFarm(): void {
+    const { canvas, treeline, fence, path, pond, house } = farmLayout;
+    this.add.rectangle(canvas.width / 2, canvas.height / 2, canvas.width, canvas.height, palette.grass);
+
+    for (const blob of [
+      { x: 150, y: 400, w: 120, h: 70 },
+      { x: 360, y: 160, w: 95, h: 50 },
+      { x: 720, y: 680, w: 150, h: 46 },
+      { x: 1060, y: 360, w: 130, h: 60 },
+      { x: 980, y: 126, w: 90, h: 44 },
+    ]) {
+      this.add.ellipse(blob.x, blob.y, blob.w, blob.h, palette.grassLight, 0.28);
+    }
+
+    this.add.rectangle(
+      treeline.x + treeline.width / 2,
+      treeline.y + treeline.height / 2,
+      treeline.width,
+      treeline.height,
+      palette.grassDeep,
+    );
+    for (const x of [90, 220, 390, 540, 760, 1010, 1180]) {
+      this.add.image(x, 46, textureKeys.tree).setScale(0.72).setAlpha(0.7);
+    }
+
+    this.drawFence();
+    this.drawPaths(path.vertical, path.horizontal);
+
+    this.add.image(house.footprint.x + 132, house.footprint.y + 108, textureKeys.house);
+
+    for (const tree of farmLayout.trees) {
+      this.add.image(tree.x, tree.y, textureKeys.tree);
+    }
+    for (const bush of farmLayout.bushes) {
+      this.add.image(bush.x, bush.y, textureKeys.bush);
+    }
+    for (const flower of farmLayout.flowers) {
+      this.add.image(flower.x, flower.y, textureKeys.flower);
+    }
+
+    this.add.image(farmLayout.mailbox.x, farmLayout.mailbox.y, textureKeys.mailbox);
+    const pondImage = this.add.image(pond.cx, pond.cy, textureKeys.pond);
+    this.tweens.add({
+      targets: pondImage,
+      scaleX: 1.015,
+      scaleY: 1.01,
+      yoyo: true,
+      repeat: -1,
+      duration: 1800,
+      ease: 'Sine.easeInOut',
+    });
+
+    this.add.rectangle(canvas.width / 2, canvas.height + 6, canvas.width, 12, palette.grassDeep, 0.2);
+    this.drawFenceRails(fence);
+  }
+
+  private createPlotViews(): void {
+    for (let index = 0; index < 12; index += 1) {
+      const rect = plotRect(index);
+      const center = plotCenter(index);
+      const base = this.add.image(center.x, center.y, textureKeys.plotEmpty);
+      const crop = this.add.image(center.x, rect.y + 56, textureKeys.sprout).setVisible(false);
+      const droplet = this.add.image(rect.x + rect.width - 18, rect.y + 20, textureKeys.droplet).setVisible(false);
+      const matureBadge = this.add.container(rect.x + rect.width - 20, rect.y + 20).setVisible(false);
+      matureBadge.add(this.add.image(0, 0, textureKeys.matureBadge));
+      matureBadge.add(
+        this.add
+          .text(0, 1, '!', {
+            fontFamily: 'system-ui, sans-serif',
+            fontSize: '20px',
+            fontStyle: '700',
+            color: '#3F3A33',
+          })
+          .setOrigin(0.5),
+      );
+      this.tweens.add({
+        targets: matureBadge,
+        y: matureBadge.y - 5,
+        duration: 760,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+
+      this.plotViews.push({ base, crop, droplet, matureBadge });
+    }
+  }
+
+  private createInputZones(): void {
+    for (let index = 0; index < 12; index += 1) {
+      const rect = plotRect(index);
+      this.add
+        .zone(rect.x + rect.width / 2, rect.y + rect.height / 2, rect.width, rect.height)
+        .setInteractive({ useHandCursor: true })
+        .on('pointerdown', () => {
+          const screen = this.canvasToScreen(rect.x + rect.width / 2, rect.y + rect.height / 2);
+          this.emitSceneTap({ kind: 'plot', plotIndex: index, ...screen });
+        });
+    }
+
+    const { footprint } = farmLayout.house;
+    this.add
+      .zone(
+        footprint.x + footprint.width / 2,
+        footprint.y + footprint.height / 2,
+        footprint.width,
+        footprint.height,
+      )
+      .setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => {
+        const screen = this.canvasToScreen(
+          footprint.x + footprint.width / 2,
+          footprint.y + footprint.height / 2,
+        );
+        this.emitSceneTap({ kind: 'house', ...screen });
+      });
+
+    const { cx, cy, rx, ry } = farmLayout.pond;
+    this.add
+      .zone(cx, cy, rx * 2, ry * 2)
+      .setInteractive(new Phaser.Geom.Ellipse(0, 0, rx * 2, ry * 2), Phaser.Geom.Ellipse.Contains)
+      .on('pointerdown', () => {
+        const screen = this.canvasToScreen(cx, cy);
+        this.emitSceneTap({ kind: 'pond', ...screen });
+      });
+  }
+
+  private reconcilePlots(state: GameState): void {
+    state.plots.forEach((plot, index) => {
+      const view = this.plotViews[index];
+      view.base.setTexture(plotBaseTexture(plot));
+      view.crop.setVisible(false);
+      view.droplet.setVisible(false);
+      view.matureBadge.setVisible(false);
+
+      if (plot.status === 'planted' && plot.cropId) {
+        view.crop
+          .setTexture((plot.growthDays ?? 0) > 0 ? textureKeys.cropGrowing[plot.cropId] : textureKeys.sprout)
+          .setVisible(true);
+        view.droplet.setVisible(!plot.wateredToday);
+      }
+
+      if (plot.status === 'mature' && plot.cropId) {
+        view.crop.setTexture(textureKeys.cropMature[plot.cropId]).setVisible(true);
+        view.matureBadge.setVisible(true);
+      }
+    });
+  }
+
+  private drawFence(): void {
+    const { left, right, top, bottom, spacing } = farmLayout.fence;
+    const g = this.add.graphics();
+    g.lineStyle(7, palette.wood, 1);
+    g.strokeLineShape(new Phaser.Geom.Line(left, top + 12, right, top + 12));
+    g.strokeLineShape(new Phaser.Geom.Line(left, top + 30, right, top + 30));
+    g.strokeLineShape(new Phaser.Geom.Line(left, top, left, bottom));
+    g.strokeLineShape(new Phaser.Geom.Line(right, top, right, bottom));
+    g.fillStyle(palette.woodDark, 1);
+    for (let x = left; x <= right; x += spacing) {
+      g.fillRoundedRect(x - 5, top - 10, 10, 48, 4);
+    }
+    for (let y = top; y <= bottom; y += spacing) {
+      g.fillRoundedRect(left - 5, y - 8, 10, 36, 4);
+      g.fillRoundedRect(right - 5, y - 8, 10, 36, 4);
+    }
+  }
+
+  private drawFenceRails({ left, right, bottom }: typeof farmLayout.fence): void {
+    const g = this.add.graphics();
+    g.lineStyle(5, palette.wood, 0.5);
+    g.strokeLineShape(new Phaser.Geom.Line(left, bottom, right, bottom));
+  }
+
+  private drawPaths(
+    vertical: typeof farmLayout.path.vertical,
+    horizontal: typeof farmLayout.path.horizontal,
+  ): void {
+    const g = this.add.graphics();
+    g.fillStyle(palette.path, 1);
+    g.fillRoundedRect(vertical.x, vertical.y, vertical.width, vertical.height, 24);
+    g.fillRoundedRect(horizontal.x, horizontal.y, horizontal.width, horizontal.height, 26);
+    g.fillStyle(palette.pathPebble, 0.58);
+    for (const pebble of [
+      [214, 368],
+      [202, 452],
+      [224, 548],
+      [314, 654],
+      [502, 646],
+      [824, 668],
+    ]) {
+      this.add.ellipse(pebble[0], pebble[1], 12, 7, palette.pathPebble, 0.55);
+    }
+  }
+
+  private canvasToScreen(x: number, y: number): { screenX: number; screenY: number } {
+    const rect = this.game.canvas.getBoundingClientRect();
+    return {
+      screenX: rect.left + (x / farmLayout.canvas.width) * rect.width,
+      screenY: rect.top + (y / farmLayout.canvas.height) * rect.height,
+    };
+  }
+
+  private emitSceneTap(detail: SceneTapDetail): void {
+    window.dispatchEvent(new CustomEvent<SceneTapDetail>('farm:scene-tap', { detail }));
+  }
+}
+
+function plotBaseTexture(plot: Plot): string {
+  if (plot.status === 'locked') {
+    return textureKeys.plotLocked;
+  }
+  if (plot.status === 'empty') {
+    return textureKeys.plotEmpty;
+  }
+  if (plot.status === 'planted' && plot.wateredToday) {
+    return textureKeys.plotWatered;
+  }
+  return textureKeys.plotTilled;
+}
