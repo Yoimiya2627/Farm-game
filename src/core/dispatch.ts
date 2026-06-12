@@ -12,13 +12,21 @@ export interface DispatcherOptions {
   store: Store<GameState>;
   bus: EventBus;
   rng: () => number;
-  scheduleAutosave?: () => void;
+  now?: () => number;
+  scheduleAutosave?: (request: AutosaveRequest) => void;
+}
+
+export interface AutosaveRequest {
+  action: Action;
+  state: GameState;
+  immediate: boolean;
 }
 
 export function createDispatcher({
   store,
   bus,
   rng,
+  now = () => Date.now(),
   scheduleAutosave = () => undefined,
 }: DispatcherOptions): (action: Action) => DispatchResult {
   return (action) => {
@@ -30,16 +38,36 @@ export function createDispatcher({
 
     const taskResult = tasksReducer(result.state, result.events);
     const events = [...result.events, ...taskResult.events];
-    store.commit(taskResult.state);
-    scheduleAutosave();
+    const nextState = {
+      ...taskResult.state,
+      updatedAt: now(),
+    };
+    store.commit(nextState);
+    scheduleAutosave({
+      action,
+      state: nextState,
+      immediate: shouldAutosaveImmediately(action.type),
+    });
     for (const event of events) {
       bus.publish(event);
     }
 
     return {
       ok: true,
-      state: taskResult.state,
+      state: nextState,
       events,
     };
   };
 }
+
+export function shouldAutosaveImmediately(actionType: Action['type']): boolean {
+  return immediateAutosaveActions.has(actionType);
+}
+
+const immediateAutosaveActions = new Set<Action['type']>([
+  'SLEEP',
+  'UNLOCK_PLOT',
+  'BUY_SEED',
+  'SELL_ITEM',
+  'RESET_SAVE',
+]);

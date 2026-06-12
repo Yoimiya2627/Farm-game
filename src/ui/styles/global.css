@@ -321,10 +321,19 @@ select {
   color: white;
 }
 
+.danger-action {
+  background: var(--danger);
+}
+
 .secondary-action {
   border: 1px solid var(--panel-border);
   background: rgba(255, 255, 255, 0.62);
   color: var(--ink);
+}
+
+.danger-outline {
+  border-color: rgba(226, 87, 76, 0.46);
+  color: var(--danger);
 }
 
 .primary-action:active,
@@ -477,6 +486,57 @@ button:disabled {
   color: var(--ink);
   font-weight: 700;
   line-height: 1.45;
+}
+
+.settings-row,
+.settings-confirm,
+.settings-note,
+.settings-version {
+  border-radius: 8px;
+}
+
+.settings-row {
+  display: grid;
+}
+
+.settings-reset-button {
+  width: 100%;
+}
+
+.settings-confirm {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid rgba(226, 87, 76, 0.36);
+  background: rgba(226, 87, 76, 0.08);
+}
+
+.settings-confirm p,
+.settings-note,
+.settings-version {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.settings-confirm p {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.settings-note {
+  min-height: 48px;
+  padding: 12px;
+  border: 1px solid var(--panel-border);
+  background: rgba(88, 179, 104, 0.1);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.settings-version {
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 800;
+  text-align: right;
 }
 
 .inventory-grid {

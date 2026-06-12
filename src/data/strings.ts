@@ -14,6 +14,14 @@ export const strings = {
   'nav.shop': '商店',
   'nav.settings': '设置',
 
+  'settings.title': '设置',
+  'settings.reset': '重置存档',
+  'settings.resetConfirm': '将删除全部进度，无法恢复',
+  'settings.confirmReset': '确认重置',
+  'settings.cancelReset': '取消',
+  'settings.storageNote': '进度保存在当前浏览器和设备上',
+  'settings.version': 'v1.1',
+
   'shop.title': '商店',
   'shop.buy': '购买',
   'shop.sell': '出售',

@@ -1,13 +1,15 @@
 import './ui/styles/global.css';
 import Phaser from 'phaser';
+import { createAutosaveController } from './core/autosave';
 import { createBus } from './core/bus';
 import { createDispatcher } from './core/dispatch';
 import { mulberry32 } from './core/rng';
 import { createStore, type Store } from './core/store';
+import { t } from './data/strings';
 import { FarmScene } from './game/FarmScene';
 import { farmLayout } from './game/coords';
 import { palette } from './game/palette';
-import { load } from './state/save';
+import { hasInvalidStoredSave, load } from './state/save';
 import type { GameState } from './state/types';
 import type { Action } from './systems/rootReducer';
 import { mountHud } from './ui/hud';
@@ -15,6 +17,7 @@ import { createModalManager } from './ui/modalManager';
 import { mountFishingModal } from './ui/modals/fishing';
 import { mountHouseModal } from './ui/modals/house';
 import { openInventoryModal } from './ui/modals/inventory';
+import { openSettingsModal } from './ui/modals/settings';
 import { openShopModal } from './ui/modals/shop';
 import { openTasksModal } from './ui/modals/tasks';
 import { mountPlotPopover } from './ui/popover';
@@ -33,10 +36,23 @@ const loaded = load(window.localStorage, now);
 const store = createStore(loaded.state);
 const bus = createBus();
 const rng = mulberry32(now);
+const autosaveController = createAutosaveController({
+  storage: window.localStorage,
+  bus,
+  getState: () => store.getState(),
+  failureAlreadyReported: loaded.recovered === 'storage-failed',
+});
 const dispatch = createDispatcher({
   store,
   bus,
   rng,
+  scheduleAutosave: autosaveController.schedule,
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && !hasInvalidStoredSave(window.localStorage)) {
+    autosaveController.saveNow();
+  }
 });
 
 new Phaser.Game({
@@ -53,7 +69,13 @@ new Phaser.Game({
 });
 
 if (uiRoot) {
-  mountToasts(uiRoot, bus);
+  const toastApi = mountToasts(uiRoot, bus);
+  if (loaded.recovered === 'corrupt-reset') {
+    toastApi.show(t('save.corrupt'));
+  }
+  if (loaded.recovered === 'storage-failed') {
+    toastApi.show(t('save.fail'));
+  }
   const modalManager = createModalManager(uiRoot);
   let closePopovers: () => void = () => undefined;
   const transition = mountDayTransition(uiRoot, {
@@ -79,6 +101,9 @@ if (uiRoot) {
     }
     if (panel === 'tasks') {
       openTasksModal({ store, modalManager });
+    }
+    if (panel === 'settings') {
+      openSettingsModal({ modalManager, dispatch });
     }
   });
   mountHouseModal({ store, modalManager, transition, closePopovers });

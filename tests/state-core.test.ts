@@ -3,7 +3,15 @@ import { createBus } from '../src/core/bus';
 import { mulberry32 } from '../src/core/rng';
 import { createStore } from '../src/core/store';
 import { newGameState } from '../src/state/initial';
-import { load, reset, save, SAVE_BACKUP_KEY, SAVE_KEY, type StorageLike } from '../src/state/save';
+import {
+  hasInvalidStoredSave,
+  load,
+  reset,
+  save,
+  SAVE_BACKUP_KEY,
+  SAVE_KEY,
+  type StorageLike,
+} from '../src/state/save';
 
 class MemoryStorage implements StorageLike {
   private readonly data = new Map<string, string>();
@@ -87,13 +95,28 @@ describe('state and core plumbing', () => {
     expect(storage.getItem(SAVE_BACKUP_KEY)).not.toBeNull();
   });
 
+  it('detects invalid stored saves before visibility autosave can overwrite them', () => {
+    const storage = new MemoryStorage();
+
+    expect(hasInvalidStoredSave(storage)).toBe(false);
+
+    save(newGameState(1), storage);
+    expect(hasInvalidStoredSave(storage)).toBe(false);
+
+    storage.setItem(SAVE_KEY, '{oops');
+    expect(hasInvalidStoredSave(storage)).toBe(true);
+
+    storage.setItem(SAVE_KEY, JSON.stringify({ ...newGameState(1), version: 2 }));
+    expect(hasInvalidStoredSave(storage)).toBe(true);
+  });
+
   it('reports storage write failures without throwing', () => {
     const storage = new ThrowingStorage();
 
     expect(save(newGameState(1), storage)).toEqual({ ok: false });
     expect(reset(storage)).toEqual({ ok: false });
     expect(load(storage, 2222)).toEqual({
-      recovered: 'fresh',
+      recovered: 'storage-failed',
       state: newGameState(2222),
     });
   });

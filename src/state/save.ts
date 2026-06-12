@@ -12,7 +12,7 @@ export interface StorageLike {
   removeItem(key: string): void;
 }
 
-export type LoadRecovery = 'fresh' | 'loaded' | 'corrupt-reset';
+export type LoadRecovery = 'fresh' | 'loaded' | 'corrupt-reset' | 'storage-failed';
 
 export interface LoadResult {
   state: GameState;
@@ -49,7 +49,7 @@ export function load(storage: StorageLike, now: number): LoadResult {
   } catch {
     return {
       state: newGameState(now),
-      recovered: 'fresh',
+      recovered: 'storage-failed',
     };
   }
 
@@ -81,6 +81,25 @@ export function load(storage: StorageLike, now: number): LoadResult {
     state: newGameState(now),
     recovered: 'corrupt-reset',
   };
+}
+
+export function hasInvalidStoredSave(storage: StorageLike): boolean {
+  let raw: string | null;
+  try {
+    raw = storage.getItem(SAVE_KEY);
+  } catch {
+    return false;
+  }
+
+  if (raw === null) {
+    return false;
+  }
+
+  try {
+    return !isGameState(JSON.parse(raw));
+  } catch {
+    return true;
+  }
 }
 
 function backupCorruptSave(raw: string, storage: StorageLike): void {

@@ -48,6 +48,8 @@ export function mountToasts(root: HTMLElement, bus: EventBus): ToastApi {
     }
   });
   bus.subscribe('TASKS_ALL_DONE', () => api.show(t('task.allDone')));
+  bus.subscribe('SAVE_FAILED', () => api.show(t('save.fail')));
+  bus.subscribe('GAME_RESET', () => api.show(t('reset.done')));
 
   return api;
 }
