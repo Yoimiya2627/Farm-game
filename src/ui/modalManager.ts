@@ -11,6 +11,7 @@ export interface ModalOptions {
   title: string;
   className?: string;
   dismissible?: boolean;
+  onClose?: () => void;
 }
 
 export interface ModalManager {
@@ -21,14 +22,17 @@ export interface ModalManager {
 
 export function createModalManager(root: HTMLElement): ModalManager {
   let current: HTMLElement | undefined;
+  let currentOnClose: (() => void) | undefined;
 
   function close(): void {
     current?.remove();
     current = undefined;
+    currentOnClose?.();
+    currentOnClose = undefined;
   }
 
   return {
-    open({ title, className = '', dismissible = true }) {
+    open({ title, className = '', dismissible = true, onClose }) {
       close();
 
       const backdrop = document.createElement('div');
@@ -68,6 +72,7 @@ export function createModalManager(root: HTMLElement): ModalManager {
 
       root.append(backdrop);
       current = backdrop;
+      currentOnClose = onClose;
 
       return {
         body,

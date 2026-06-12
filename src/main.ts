@@ -12,6 +12,7 @@ import type { GameState } from './state/types';
 import type { Action } from './systems/rootReducer';
 import { mountHud } from './ui/hud';
 import { createModalManager } from './ui/modalManager';
+import { mountFishingModal } from './ui/modals/fishing';
 import { mountHouseModal } from './ui/modals/house';
 import { openInventoryModal } from './ui/modals/inventory';
 import { openShopModal } from './ui/modals/shop';
@@ -30,10 +31,11 @@ const now = Date.now();
 const loaded = load(window.localStorage, now);
 const store = createStore(loaded.state);
 const bus = createBus();
+const rng = mulberry32(now);
 const dispatch = createDispatcher({
   store,
   bus,
-  rng: mulberry32(now),
+  rng,
 });
 
 new Phaser.Game({
@@ -76,6 +78,7 @@ if (uiRoot) {
     }
   });
   mountHouseModal({ store, modalManager, transition, closePopovers });
+  mountFishingModal({ store, modalManager, dispatch, rng, transition, closePopovers });
 }
 
 if (import.meta.env.DEV) {

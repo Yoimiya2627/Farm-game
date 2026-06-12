@@ -52,11 +52,16 @@ export const strings = {
   'sleep.cancel': '取消',
 
   'fish.start': '开始垂钓（-8 体力）',
+  'fish.idle': '准备好鱼竿，点击开始垂钓',
   'fish.waiting': '等待鱼儿上钩…',
   'fish.reel': '收杆！',
   'fish.early': '太心急了，鱼跑了…',
   'fish.late': '没抓住时机，鱼跑了…',
   'fish.caught': '钓到了{name}！已放入背包',
+  'fish.title': '池塘钓鱼',
+  'fish.needEnergy': '体力不足（需要 8 体力）',
+  'fish.again': '再钓一次',
+  'fish.leave': '离开',
 
   'task.done': '任务完成：{name}（{reward}）',
   'task.allDone': '新手任务全部完成！干得漂亮！',
