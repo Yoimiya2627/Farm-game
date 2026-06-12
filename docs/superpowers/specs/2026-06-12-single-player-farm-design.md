@@ -99,14 +99,40 @@ The implementation may start with a deterministic or probability-based version i
 
 Primary screen:
 
-- Center or center-left: farm grid.
+- Center-left or center: farm grid, sized for a landscape play area.
 - Background layer: farm scene with house, pond, paths, fence, grass, trees, and sky or distant land.
 - Top HUD: date, optional weather icon, coins, energy.
-- Bottom or side toolbar: current tool, seed shortcut, inventory, shop, tasks, settings.
+- Bottom or right-side toolbar: current tool, seed shortcut, inventory, shop, tasks, settings.
 - Context menu: appears when clicking a plot, showing only valid actions.
 - Modal panels: shop, inventory, tasks, house, fishing, settings.
 
 The UI should avoid heavy nested cards. Panels can be framed tools or modals, but the main farm should remain visually dominant. Text must fit in Chinese and English-friendly layouts without overlapping buttons or the playfield.
+
+The game is landscape-first. Farm games benefit from horizontal space because the player needs to see plots, house, pond, and tool controls together. On phones, landscape should be the primary supported experience. Portrait mode should remain safe and understandable, but it may show a compact layout or a rotate-device prompt instead of trying to provide the full playfield.
+
+## Responsive Targets
+
+The first version must support:
+
+- Desktop browser play, including common laptop and desktop widths.
+- Huawei Mate60-series phones in landscape orientation.
+- iPhone 14 Pro in landscape orientation.
+- Narrow portrait phone orientation as a fallback state, not the primary experience.
+
+Landscape mobile behavior:
+
+- The farm grid remains visible without being covered by persistent UI.
+- HUD elements stay compact at the top edge.
+- Tool, inventory, shop, task, house, and fishing controls fit along the bottom or right edge.
+- Large panels use modal or drawer layouts that can be dismissed quickly.
+- Touch targets are large enough for reliable tapping.
+- Safe-area insets are respected for notches, rounded corners, and gesture areas.
+
+Portrait fallback behavior:
+
+- Prefer a clear rotate-device prompt for the best experience.
+- If interactive portrait play is retained, use a compact farm view and bottom-sheet panels.
+- Never allow panels or text to overlap the crop grid in a broken state.
 
 ## Visual Direction
 
@@ -185,7 +211,7 @@ Verification should include:
 - Complete starter task progress through normal play.
 - Refresh the browser and verify save data persists.
 - Reset save and verify a clean start.
-- Check desktop and narrow viewport layouts for UI overlap.
+- Check desktop, Huawei Mate60-series landscape, iPhone 14 Pro landscape, and narrow portrait fallback layouts for UI overlap.
 - Capture screenshots of the initial farm, active plot menu, shop, house panel, and fishing panel.
 
 The game should not be considered complete until it has been opened in a browser and played through the core loop.
