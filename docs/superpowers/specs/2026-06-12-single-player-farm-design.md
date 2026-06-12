@@ -27,6 +27,13 @@ Included:
 - Local save/load so a page refresh preserves progress.
 - A reset-save option for development and testing.
 
+First-session requirements:
+
+- The first playable minute should teach the primary loop without requiring the player to read a long help panel.
+- The initial save should include enough coins, seeds, energy, and available plots to plant, water, sleep, harvest, and sell at least one crop.
+- At least one starter crop should mature quickly enough to demonstrate the full loop in the first short playtest.
+- The player must not be able to soft-lock the first day by spending all coins or energy before planting any crop.
+
 Excluded from version one:
 
 - Online play, accounts, remote databases, and real friend visits.
@@ -49,6 +56,8 @@ Excluded from version one:
 
 This loop should be playable without waiting on real-world time. Growth is driven by in-game days. Future versions may add capped offline progress, but version one should keep the rules deterministic and easy to test.
 
+Sleeping should ask for confirmation when important daily actions remain, such as planted crops that have not been watered or unused starter tasks that would be easy to complete. This avoids accidental day loss without making the loop feel punishing.
+
 ## Farm Grid Rules
 
 Each plot has one source-of-truth state:
@@ -60,6 +69,8 @@ Each plot has one source-of-truth state:
 - Mature
 
 Plot state records the crop id, current growth day, watered flag, and harvest readiness. Watered crops gain one growth day when sleeping. Unwatered crops do not grow that night. Harvesting clears the crop and leaves the plot tilled but unwatered, so the player can replant without tilling again.
+
+Crop and economy configuration should be tuned so version one has a positive early loop: the player can afford more seeds after successful harvesting and selling, while still having meaningful choices about what to plant next.
 
 ## House
 
@@ -125,14 +136,24 @@ Landscape mobile behavior:
 - HUD elements stay compact at the top edge.
 - Tool, inventory, shop, task, house, and fishing controls fit along the bottom or right edge.
 - Large panels use modal or drawer layouts that can be dismissed quickly.
-- Touch targets are large enough for reliable tapping.
+- Primary touch targets are at least 44 CSS pixels on their shortest side, with 48 CSS pixels preferred where space allows.
 - Safe-area insets are respected for notches, rounded corners, and gesture areas.
+- Plot context menus are clamped inside the viewport and never require hover.
+- Persistent HUD and toolbar chrome should stay below roughly 20% of the viewport during normal play.
 
 Portrait fallback behavior:
 
 - Prefer a clear rotate-device prompt for the best experience.
 - If interactive portrait play is retained, use a compact farm view and bottom-sheet panels.
 - Never allow panels or text to overlap the crop grid in a broken state.
+- Do not hard-lock the web page to one orientation. Landscape is the designed experience, while portrait remains a safe fallback.
+
+Responsive test matrix:
+
+- Desktop: 1366x768 and 1920x1080.
+- iPhone 14 Pro landscape-class viewport: short-height mobile landscape around 852x393 CSS pixels.
+- Huawei Mate60-series landscape-class viewport: wide mobile landscape around 880-930x400-430 CSS pixels.
+- Portrait fallback: 390x844 and 430x932.
 
 ## Visual Direction
 
@@ -163,6 +184,8 @@ Responsibilities:
 - DOM/CSS renders HUD, menus, modal panels, shop, inventory, tasks, and settings.
 - Gameplay rules live outside Phaser scene code in systems modules.
 - Phaser scenes adapt state into visuals and emit player actions back to systems.
+- The Phaser canvas should use a fixed logical landscape play area with responsive scaling through the parent container. UI layout should adapt around that play area rather than changing gameplay rules per device.
+- Pointer, touch, and mouse input should map to the same game actions. There should be no hover-only controls.
 
 Suggested source layout:
 
@@ -194,12 +217,16 @@ Crop, fish, seed, and task definitions belong in static configuration files rath
 
 If save data is missing, start a new game. If save data is invalid or from an incompatible version, show a clear recovery/reset path.
 
+Autosave should run after completed gameplay actions that change durable state, including purchases, planting, watering, harvesting, selling, fishing rewards, task reward claims, and day transitions. The settings panel should make clear that saves are local to the current browser and device.
+
 ## Error Handling
 
 - Invalid plot actions should be disabled in the UI rather than allowed and then rejected.
 - If the player lacks seeds or coins, show a brief message and keep state unchanged.
 - Save failures should show a visible warning and keep the current in-memory session playable.
 - A reset-save control should be available in development/testing builds or settings.
+- Day-end confirmations should prevent accidental sleep when it would obviously waste progress.
+- Timed fishing should include generous timing in version one so mobile touch latency does not make the activity frustrating.
 
 ## Testing And Playtest
 
@@ -209,9 +236,10 @@ Verification should include:
 - Buy seeds, till a plot, plant, water, sleep, mature, harvest, and sell.
 - Enter fishing, catch or fail a fish, and verify inventory updates.
 - Complete starter task progress through normal play.
+- Verify the first-session flow cannot soft-lock through normal early mistakes.
 - Refresh the browser and verify save data persists.
 - Reset save and verify a clean start.
-- Check desktop, Huawei Mate60-series landscape, iPhone 14 Pro landscape, and narrow portrait fallback layouts for UI overlap.
+- Check desktop, Huawei Mate60-series landscape, iPhone 14 Pro landscape, and narrow portrait fallback layouts for UI overlap, touch target size, safe-area spacing, and playfield visibility.
 - Capture screenshots of the initial farm, active plot menu, shop, house panel, and fishing panel.
 
 The game should not be considered complete until it has been opened in a browser and played through the core loop.
