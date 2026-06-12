@@ -17,6 +17,7 @@ export const textureKeys = {
   mailbox: 'farm-mailbox',
   droplet: 'badge-droplet',
   matureBadge: 'badge-mature',
+  waterGlint: 'effect-water-glint',
   cropGrowing: Object.fromEntries(crops.map((crop) => [crop.id, `crop-${crop.id}-growing`])) as Record<
     CropId,
     string
@@ -194,6 +195,14 @@ function createBadgeTextures(scene: Phaser.Scene): void {
   g.lineStyle(3, palette.matureGlow, 0.9);
   g.strokeCircle(15, 15, 13);
   g.generateTexture(textureKeys.matureBadge, 30, 30);
+  g.clear();
+
+  g.lineStyle(3, palette.white, 0.8);
+  g.strokeLineShape(new Phaser.Geom.Line(8, 0, 8, 16));
+  g.strokeLineShape(new Phaser.Geom.Line(0, 8, 16, 8));
+  g.lineStyle(2, palette.water, 0.72);
+  g.strokeCircle(8, 8, 5);
+  g.generateTexture(textureKeys.waterGlint, 16, 16);
   g.destroy();
 }
 

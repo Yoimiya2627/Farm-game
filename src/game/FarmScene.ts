@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
+import type { EventBus } from '../core/bus';
 import type { Store } from '../core/store';
+import type { CropId } from '../data/crops';
 import type { GameState, Plot } from '../state/types';
 import { farmLayout, plotCenter, plotRect, pondHitArea } from './coords';
 import { palette } from './palette';
@@ -12,24 +14,30 @@ export type SceneTapDetail =
 
 export interface FarmSceneDeps {
   store: Store<GameState>;
+  bus: EventBus;
 }
 
 interface PlotView {
   base: Phaser.GameObjects.Image;
   crop: Phaser.GameObjects.Image;
+  cropY: number;
+  cropTween?: Phaser.Tweens.Tween;
   droplet: Phaser.GameObjects.Image;
   matureBadge: Phaser.GameObjects.Container;
 }
 
 export class FarmScene extends Phaser.Scene {
   private readonly store: Store<GameState>;
+  private readonly bus: EventBus;
   private readonly plotViews: PlotView[] = [];
   private dirty = true;
   private unsubscribeStore: (() => void) | undefined;
+  private eventUnsubscribers: Array<() => void> = [];
 
-  constructor({ store }: FarmSceneDeps) {
+  constructor({ store, bus }: FarmSceneDeps) {
     super('FarmScene');
     this.store = store;
+    this.bus = bus;
   }
 
   create(): void {
@@ -41,7 +49,17 @@ export class FarmScene extends Phaser.Scene {
     this.unsubscribeStore = this.store.subscribe(() => {
       this.dirty = true;
     });
-    this.events.once('shutdown', () => this.unsubscribeStore?.());
+    this.eventUnsubscribers = [
+      this.bus.subscribe('WATERED', (event) => this.playWaterGlints(event.plot)),
+      this.bus.subscribe('HARVESTED', (event) => this.playHarvestPop(event.plot, event.cropId)),
+    ];
+    this.events.once('shutdown', () => {
+      this.unsubscribeStore?.();
+      for (const unsubscribe of this.eventUnsubscribers) {
+        unsubscribe();
+      }
+      this.eventUnsubscribers = [];
+    });
     this.dirty = true;
   }
 
@@ -96,15 +114,17 @@ export class FarmScene extends Phaser.Scene {
 
     this.add.image(farmLayout.mailbox.x, farmLayout.mailbox.y, textureKeys.mailbox);
     const pondImage = this.add.image(pond.cx, pond.cy, textureKeys.pond);
-    this.tweens.add({
-      targets: pondImage,
-      scaleX: 1.015,
-      scaleY: 1.01,
-      yoyo: true,
-      repeat: -1,
-      duration: 1800,
-      ease: 'Sine.easeInOut',
-    });
+    if (!this.prefersReducedMotion()) {
+      this.tweens.add({
+        targets: pondImage,
+        scaleX: 1.015,
+        scaleY: 1.01,
+        yoyo: true,
+        repeat: -1,
+        duration: 1800,
+        ease: 'Sine.easeInOut',
+      });
+    }
 
     this.add.rectangle(canvas.width / 2, canvas.height + 6, canvas.width, 12, palette.grassDeep, 0.2);
     this.drawFenceRails(fence);
@@ -115,7 +135,8 @@ export class FarmScene extends Phaser.Scene {
       const rect = plotRect(index);
       const center = plotCenter(index);
       const base = this.add.image(center.x, center.y, textureKeys.plotEmpty);
-      const crop = this.add.image(center.x, rect.y + 56, textureKeys.sprout).setVisible(false);
+      const cropY = rect.y + 56;
+      const crop = this.add.image(center.x, cropY, textureKeys.sprout).setVisible(false);
       const droplet = this.add.image(rect.x + rect.width - 18, rect.y + 20, textureKeys.droplet).setVisible(false);
       const matureBadge = this.add.container(rect.x + rect.width - 20, rect.y + 20).setVisible(false);
       matureBadge.add(this.add.image(0, 0, textureKeys.matureBadge));
@@ -129,16 +150,18 @@ export class FarmScene extends Phaser.Scene {
           })
           .setOrigin(0.5),
       );
-      this.tweens.add({
-        targets: matureBadge,
-        y: matureBadge.y - 5,
-        duration: 760,
-        yoyo: true,
-        repeat: -1,
-        ease: 'Sine.easeInOut',
-      });
+      if (!this.prefersReducedMotion()) {
+        this.tweens.add({
+          targets: matureBadge,
+          y: matureBadge.y - 5,
+          duration: 760,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+      }
 
-      this.plotViews.push({ base, crop, droplet, matureBadge });
+      this.plotViews.push({ base, crop, cropY, droplet, matureBadge });
     }
   }
 
@@ -190,6 +213,7 @@ export class FarmScene extends Phaser.Scene {
       const view = this.plotViews[index];
       view.base.setTexture(plotBaseTexture(plot));
       view.crop.setVisible(false);
+      this.setCropBob(view, false);
       view.droplet.setVisible(false);
       view.matureBadge.setVisible(false);
 
@@ -202,8 +226,81 @@ export class FarmScene extends Phaser.Scene {
 
       if (plot.status === 'mature' && plot.cropId) {
         view.crop.setTexture(textureKeys.cropMature[plot.cropId]).setVisible(true);
+        this.setCropBob(view, true);
         view.matureBadge.setVisible(true);
       }
+    });
+  }
+
+  private setCropBob(view: PlotView, active: boolean): void {
+    if (this.prefersReducedMotion()) {
+      view.crop.y = view.cropY;
+      return;
+    }
+
+    if (!active) {
+      view.cropTween?.stop();
+      view.cropTween?.remove();
+      view.cropTween = undefined;
+      view.crop.y = view.cropY;
+      return;
+    }
+
+    if (view.cropTween) {
+      return;
+    }
+
+    view.crop.y = view.cropY;
+    view.cropTween = this.tweens.add({
+      targets: view.crop,
+      y: view.cropY - 5,
+      duration: 1500,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+  }
+
+  private playWaterGlints(plot: number): void {
+    if (this.prefersReducedMotion()) {
+      return;
+    }
+
+    const rect = plotRect(plot);
+    for (const point of [
+      { x: rect.x + 34, y: rect.y + 30, delay: 0 },
+      { x: rect.x + 72, y: rect.y + 56, delay: 80 },
+      { x: rect.x + 100, y: rect.y + 38, delay: 150 },
+    ]) {
+      const glint = this.add.image(point.x, point.y, textureKeys.waterGlint).setAlpha(0).setScale(0.6);
+      this.tweens.add({
+        targets: glint,
+        alpha: 1,
+        scale: 1.18,
+        duration: 180,
+        yoyo: true,
+        delay: point.delay,
+        onComplete: () => glint.destroy(),
+      });
+    }
+  }
+
+  private playHarvestPop(plot: number, cropId: CropId): void {
+    const center = plotCenter(plot);
+    const crop = this.add.image(center.x, center.y - 10, textureKeys.cropMature[cropId]).setScale(0.92);
+    if (this.prefersReducedMotion()) {
+      crop.destroy();
+      return;
+    }
+
+    this.tweens.add({
+      targets: crop,
+      y: crop.y - 26,
+      alpha: 0,
+      scale: 1.24,
+      duration: 520,
+      ease: 'Back.easeOut',
+      onComplete: () => crop.destroy(),
     });
   }
 
@@ -262,6 +359,10 @@ export class FarmScene extends Phaser.Scene {
 
   private emitSceneTap(detail: SceneTapDetail): void {
     window.dispatchEvent(new CustomEvent<SceneTapDetail>('farm:scene-tap', { detail }));
+  }
+
+  private prefersReducedMotion(): boolean {
+    return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   }
 }
 

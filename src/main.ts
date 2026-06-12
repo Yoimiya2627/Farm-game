@@ -14,6 +14,7 @@ import type { GameState } from './state/types';
 import type { Action } from './systems/rootReducer';
 import { mountHud } from './ui/hud';
 import { createModalManager } from './ui/modalManager';
+import { mountUiEffects } from './ui/effects';
 import { mountFishingModal } from './ui/modals/fishing';
 import { mountHouseModal } from './ui/modals/house';
 import { openInventoryModal } from './ui/modals/inventory';
@@ -66,11 +67,12 @@ new Phaser.Game({
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
-  scene: [new FarmScene({ store })],
+  scene: [new FarmScene({ store, bus })],
 });
 
 if (uiRoot) {
   mountPortraitFallback(uiRoot);
+  mountUiEffects(uiRoot, bus);
   const toastApi = mountToasts(uiRoot, bus);
   if (loaded.recovered === 'corrupt-reset') {
     toastApi.show(t('save.corrupt'));
