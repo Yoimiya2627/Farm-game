@@ -7,11 +7,16 @@ export const strings = {
   'action.water': '浇水',
   'action.harvest': '收获',
   'action.sleep': '睡觉，进入下一天',
+  'action.close': '关闭',
 
   'nav.tasks': '任务',
   'nav.inventory': '背包',
   'nav.shop': '商店',
   'nav.settings': '设置',
+
+  'house.title': '小木屋 · Lv.{level}',
+  'house.slot2': 'Lv.2 ：未来版本开放',
+  'house.slot3': 'Lv.3 ：未来版本开放',
 
   'plot.watered': '今天已浇水，睡觉后生长',
   'plot.unlock': '解锁 ¥{price}',
@@ -26,6 +31,7 @@ export const strings = {
 
   'sleep.warn.unwatered': '还有 {n} 块田没浇水，今晚不会生长',
   'sleep.warn.mature': '还有 {n} 块田成熟了没收获（不会枯萎）',
+  'sleep.title': '睡觉前确认',
   'sleep.confirm': '仍要睡觉',
   'sleep.cancel': '取消',
 

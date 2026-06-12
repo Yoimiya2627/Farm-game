@@ -9,7 +9,9 @@ export type IconName =
   | 'seed'
   | 'water'
   | 'harvest'
-  | 'lock';
+  | 'lock'
+  | 'moon'
+  | 'close';
 
 const paths: Record<IconName, string> = {
   coin: '<circle cx="12" cy="12" r="8"/><path d="M8 12h8M10 9h4a2 2 0 0 1 0 6h-4"/>',
@@ -24,6 +26,8 @@ const paths: Record<IconName, string> = {
   water: '<path d="M12 3C8 8 6 11 6 15a6 6 0 0 0 12 0c0-4-2-7-6-12Z"/>',
   harvest: '<path d="M4 16c7 0 12-5 14-12 2 8-2 16-11 16"/><path d="M5 20 20 5"/>',
   lock: '<rect x="6" y="10" width="12" height="10" rx="3"/><path d="M8 10V8a4 4 0 0 1 8 0v2"/>',
+  moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4 7 7 0 1 0 20 14.5Z"/>',
+  close: '<path d="m6 6 12 12M18 6 6 18"/>',
 };
 
 export function icon(name: IconName): string {

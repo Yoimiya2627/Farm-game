@@ -22,6 +22,10 @@ export interface PlotMenuModel {
   actions: PlotMenuAction[];
 }
 
+export interface PlotPopoverController {
+  close(): void;
+}
+
 export function getPlotMenuModel(state: GameState, plot: number): PlotMenuModel {
   const target = state.plots[plot];
   if (!target) {
@@ -84,11 +88,16 @@ export function mountPlotPopover(
   root: HTMLElement,
   store: Store<GameState>,
   dispatch: (action: Action) => unknown,
-): void {
+  shouldIgnoreSceneTap: () => boolean = () => false,
+): PlotPopoverController {
   let popover: HTMLElement | undefined;
   let activePlot: number | undefined;
 
   window.addEventListener('farm:scene-tap', (event) => {
+    if (shouldIgnoreSceneTap()) {
+      return;
+    }
+
     const detail = (event as CustomEvent<SceneTapDetail>).detail;
     if (detail.kind !== 'plot') {
       close();
@@ -116,12 +125,13 @@ export function mountPlotPopover(
     if (activePlot === undefined) {
       return;
     }
-    const model = getPlotMenuModel(store.getState(), activePlot);
-    close();
+    const plot = activePlot;
+    const model = getPlotMenuModel(store.getState(), plot);
+    popover?.remove();
     popover = document.createElement('div');
     popover.className = 'plot-popover';
     popover.innerHTML = [
-      `<div class="popover-title">#${activePlot + 1}</div>`,
+      `<div class="popover-title">#${plot + 1}</div>`,
       model.statusLine ? `<div class="popover-status">${model.statusLine}</div>` : '',
       ...model.actions.map(renderActionButton),
     ].join('');
@@ -130,12 +140,12 @@ export function mountPlotPopover(
 
     for (const button of popover.querySelectorAll<HTMLButtonElement>('[data-action-kind]')) {
       button.addEventListener('click', () => {
-        const action = actionFromButton(button, activePlot);
-        if (!action || activePlot === undefined) {
+        const action = actionFromButton(button, plot);
+        if (!action) {
           close();
           return;
         }
-        const current = getPlotMenuModel(store.getState(), activePlot);
+        const current = getPlotMenuModel(store.getState(), plot);
         const stillValid = current.actions.some(
           (entry) =>
             entry.kind === button.dataset.actionKind &&
@@ -152,7 +162,10 @@ export function mountPlotPopover(
   function close(): void {
     popover?.remove();
     popover = undefined;
+    activePlot = undefined;
   }
+
+  return { close };
 }
 
 function renderActionButton(action: PlotMenuAction): string {
