@@ -1,0 +1,72 @@
+:root {
+  --grass: #8ccb6e;
+  --grass-light: #a4da85;
+  --grass-deep: #5e9b4e;
+  --soil: #c8a06b;
+  --soil-tilled: #a9774c;
+  --soil-furrow: #8a5a36;
+  --soil-wet: #6e4a2e;
+  --path: #e8cd96;
+  --path-pebble: #d9b97f;
+  --water: #7cc7e8;
+  --water-deep: #4fa3c7;
+  --wood: #c89b6b;
+  --wood-dark: #9a714a;
+  --roof: #e2705a;
+  --wall: #fff6e3;
+  --leaf: #5da84e;
+  --leaf-deep: #3f7e3a;
+  --panel: rgba(255, 253, 247, 0.96);
+  --panel-border: #e8dcc8;
+  --ink: #3f3a33;
+  --ink-soft: #8b8378;
+  --primary: #58b368;
+  --accent: #ffb23e;
+  --danger: #e2574c;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--grass-deep);
+  color: var(--ink);
+  font-family: system-ui, 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei',
+    sans-serif;
+  touch-action: manipulation;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+#game-root {
+  position: fixed;
+  inset: 0;
+}
+
+#ui-root {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+#ui-root > * {
+  pointer-events: auto;
+}
+
+.boot-surface {
+  min-height: 100%;
+  background: var(--grass);
+}
