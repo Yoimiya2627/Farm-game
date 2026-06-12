@@ -21,6 +21,7 @@ import { openSettingsModal } from './ui/modals/settings';
 import { openShopModal } from './ui/modals/shop';
 import { openTasksModal } from './ui/modals/tasks';
 import { mountPlotPopover } from './ui/popover';
+import { mountPortraitFallback } from './ui/portrait';
 import { mountToasts } from './ui/toasts';
 import { mountDayTransition } from './ui/transition';
 
@@ -69,6 +70,7 @@ new Phaser.Game({
 });
 
 if (uiRoot) {
+  mountPortraitFallback(uiRoot);
   const toastApi = mountToasts(uiRoot, bus);
   if (loaded.recovered === 'corrupt-reset') {
     toastApi.show(t('save.corrupt'));

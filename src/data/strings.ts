@@ -22,6 +22,9 @@ export const strings = {
   'settings.storageNote': '进度保存在当前浏览器和设备上',
   'settings.version': 'v1.1',
 
+  'portrait.title': '横屏游玩体验最佳',
+  'portrait.continue': '仍要继续',
+
   'shop.title': '商店',
   'shop.buy': '购买',
   'shop.sell': '出售',

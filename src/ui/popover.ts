@@ -113,6 +113,8 @@ export function mountPlotPopover(
       close();
     }
   });
+  window.addEventListener('resize', close);
+  window.addEventListener('orientationchange', close);
 
   store.subscribe(() => {
     if (activePlot !== undefined && popover) {
