@@ -16,6 +16,7 @@ import { mountFishingModal } from './ui/modals/fishing';
 import { mountHouseModal } from './ui/modals/house';
 import { openInventoryModal } from './ui/modals/inventory';
 import { openShopModal } from './ui/modals/shop';
+import { openTasksModal } from './ui/modals/tasks';
 import { mountPlotPopover } from './ui/popover';
 import { mountToasts } from './ui/toasts';
 import { mountDayTransition } from './ui/transition';
@@ -75,6 +76,9 @@ if (uiRoot) {
     }
     if (panel === 'inventory') {
       openInventoryModal({ store, modalManager });
+    }
+    if (panel === 'tasks') {
+      openTasksModal({ store, modalManager });
     }
   });
   mountHouseModal({ store, modalManager, transition, closePopovers });

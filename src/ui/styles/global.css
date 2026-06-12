@@ -519,6 +519,61 @@ button:disabled {
   font-weight: 900;
 }
 
+.task-list {
+  display: grid;
+  gap: 10px;
+}
+
+.task-row {
+  display: grid;
+  min-height: 64px;
+  grid-template-columns: 36px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.56);
+}
+
+.task-row[data-done='true'] {
+  border-color: rgba(88, 179, 104, 0.62);
+  background: rgba(88, 179, 104, 0.14);
+}
+
+.task-check {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 8px;
+  background: rgba(88, 179, 104, 0.12);
+  color: var(--primary);
+  font-weight: 900;
+}
+
+.task-copy {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.task-copy strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.task-copy span,
+.task-reward {
+  color: var(--ink-soft);
+  font-weight: 800;
+}
+
+.task-reward {
+  white-space: nowrap;
+}
+
 .fishing-modal .modal-panel {
   width: min(680px, 100%);
 }
@@ -730,5 +785,13 @@ button:disabled {
 
   .inventory-grid {
     grid-template-columns: 1fr;
+  }
+
+  .task-row {
+    grid-template-columns: 32px 1fr;
+  }
+
+  .task-reward {
+    grid-column: 2;
   }
 }

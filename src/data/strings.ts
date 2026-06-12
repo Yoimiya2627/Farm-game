@@ -30,6 +30,8 @@ export const strings = {
   'inventory.cropDesc': '成熟收获的作物，可以在商店出售',
   'inventory.fishDesc': '钓上来的鱼，可以在商店出售',
 
+  'tasks.title': '新手任务',
+
   'house.title': '小木屋 · Lv.{level}',
   'house.slot2': 'Lv.2 ：未来版本开放',
   'house.slot3': 'Lv.3 ：未来版本开放',

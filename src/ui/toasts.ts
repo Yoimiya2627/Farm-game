@@ -1,8 +1,8 @@
 import type { EventBus } from '../core/bus';
-import { itemNameKeyOf } from '../data/items';
-import { strings, t, type StringKey } from '../data/strings';
+import { t, type StringKey } from '../data/strings';
 import { tasks } from '../data/tasks';
 import type { ErrorCode } from '../state/types';
+import { formatReward } from './rewards';
 
 const errorStringByCode: Record<ErrorCode, StringKey> = {
   ERR_NO_ENERGY: 'err.noEnergy',
@@ -50,16 +50,4 @@ export function mountToasts(root: HTMLElement, bus: EventBus): ToastApi {
   bus.subscribe('TASKS_ALL_DONE', () => api.show(t('task.allDone')));
 
   return api;
-}
-
-function formatReward(reward: (typeof tasks)[number]['reward']): string {
-  if ('coins' in reward && reward.coins) {
-    return `+${reward.coins}`;
-  }
-  if ('items' in reward && reward.items) {
-    return Object.entries(reward.items)
-      .map(([itemId, qty]) => `${t(itemNameKeyOf(itemId as keyof typeof reward.items) as StringKey)} ×${qty}`)
-      .join(', ');
-  }
-  return strings['app.title'];
 }
