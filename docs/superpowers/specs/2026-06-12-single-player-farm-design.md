@@ -1,0 +1,195 @@
+# Single-Player Farm Game Design
+
+## Summary
+
+Build a single-player, polished casual farm game inspired by light farm-life games and QQ Farm-style grid interaction. The first version focuses on a playable local loop: click farm plots, plant crops, water them, advance days, harvest, sell goods, buy seeds, fish for extra income, and persist progress locally.
+
+The game does not require networking, accounts, a remote database, or real friend interactions. Future versions may add NPC neighbor events, house construction, decorations, and richer life-sim systems without replacing the first-version architecture.
+
+## Player Experience
+
+The player sees a refined farm scene with a house, pond, crop plots, grass, paths, fence details, and a coordinated HUD. Interaction is grid-based: the player clicks a plot and chooses the relevant action. There is no controllable walking character in the first version.
+
+The intended feel is modern, polished, and relaxing. The farm background should clearly read as a farm rather than a generic dashboard. UI panels should use soft light surfaces, subtle borders, restrained shadows, icon-first controls, and a coordinated palette of fresh greens, warm whites, pale wood tones, and limited accent colors.
+
+## First-Version Scope
+
+Included:
+
+- A main farm scene with background, house, pond, and crop grid.
+- Clickable plot actions: till, plant, water, grow, mature, harvest.
+- A day system with date display, daily energy or action budget, and sleep-to-next-day flow.
+- At least four crop types with different seed prices, growth days, and sale values.
+- A shop for buying seeds and selling crops or fish.
+- An inventory for seeds, harvested crops, fish, and coins.
+- A lightweight fishing activity entered from the pond.
+- Three to five starter tasks guiding the player through planting, harvesting, selling, and fishing.
+- Local save/load so a page refresh preserves progress.
+- A reset-save option for development and testing.
+
+Excluded from version one:
+
+- Online play, accounts, remote databases, and real friend visits.
+- Free character movement.
+- Full NPC dialogue systems.
+- Full building placement.
+- Interior house decoration.
+- Livestock and animal care.
+- Multiplayer or real-time social mechanics.
+
+## Core Loop
+
+1. The player starts a day with coins, energy, inventory, and a visible farm grid.
+2. The player buys seeds, prepares plots, plants crops, and waters them.
+3. The player may spend remaining energy fishing at the pond.
+4. The player sleeps in the house to advance to the next day.
+5. Overnight, watered crops grow, the date advances, energy resets, and tasks update.
+6. Mature crops can be harvested and sold for coins.
+7. Coins fund more seeds and future expansion.
+
+This loop should be playable without waiting on real-world time. Growth is driven by in-game days. Future versions may add capped offline progress, but version one should keep the rules deterministic and easy to test.
+
+## Farm Grid Rules
+
+Each plot has one source-of-truth state:
+
+- Empty
+- Tilled
+- Planted
+- Watered
+- Mature
+
+Plot state records the crop id, current growth day, watered flag, and harvest readiness. Watered crops gain one growth day when sleeping. Unwatered crops do not grow that night. Harvesting clears the crop and leaves the plot tilled but unwatered, so the player can replant without tilling again.
+
+## House
+
+The house is required in version one as a visual anchor and functional entry point.
+
+Version one behavior:
+
+- The house appears in the farm scene.
+- Clicking the house opens a house panel.
+- The house panel lets the player sleep to advance to the next day.
+- The house panel shows the current house level and locked future upgrade slots.
+- Save data includes `houseLevel`.
+
+Future expansion:
+
+- House upgrades.
+- Storage expansion.
+- Cosmetic exterior improvements.
+- Workbench or crafting access.
+- Interior rooms.
+
+## Fishing
+
+Fishing is a secondary relaxation loop, not the main progression system.
+
+Version one should use a simple interaction such as:
+
+- Click the pond to open the fishing panel.
+- Start fishing.
+- Wait for a bite indicator.
+- Click within a short timing window to catch a fish.
+- Award a fish item, coins, or an occasional low-value material.
+
+The implementation may start with a deterministic or probability-based version if timing UI needs to be simplified, but the final user-facing experience should feel like a light fishing minigame rather than a plain button reward.
+
+## UI Layout
+
+Primary screen:
+
+- Center or center-left: farm grid.
+- Background layer: farm scene with house, pond, paths, fence, grass, trees, and sky or distant land.
+- Top HUD: date, optional weather icon, coins, energy.
+- Bottom or side toolbar: current tool, seed shortcut, inventory, shop, tasks, settings.
+- Context menu: appears when clicking a plot, showing only valid actions.
+- Modal panels: shop, inventory, tasks, house, fishing, settings.
+
+The UI should avoid heavy nested cards. Panels can be framed tools or modals, but the main farm should remain visually dominant. Text must fit in Chinese and English-friendly layouts without overlapping buttons or the playfield.
+
+## Visual Direction
+
+The visual style is "refined modern casual farm":
+
+- Smooth, bright, readable shapes.
+- Clear plot states.
+- Coordinated farm background and UI palette.
+- Soft panel surfaces and subtle depth.
+- Crop and item icons that are simple but polished.
+- No abstract gradient-only background.
+- No dashboard-like first screen.
+
+The first screen must immediately communicate that this is a farm game through the farm scene itself.
+
+## Technical Direction
+
+Use a browser-game stack:
+
+- Vite
+- TypeScript
+- Phaser 2D
+- DOM/CSS overlay UI
+
+Responsibilities:
+
+- Phaser renders the farm scene, plot grid, house, pond, crop sprites, and visual feedback.
+- DOM/CSS renders HUD, menus, modal panels, shop, inventory, tasks, and settings.
+- Gameplay rules live outside Phaser scene code in systems modules.
+- Phaser scenes adapt state into visuals and emit player actions back to systems.
+
+Suggested source layout:
+
+- `src/game/`: Phaser scenes, camera, render adapters.
+- `src/systems/`: farming, time, fishing, economy, tasks.
+- `src/data/`: crop, fish, seed, task configuration.
+- `src/state/`: save state, inventory, date, player progression.
+- `src/ui/`: HUD and menu components.
+- `src/assets/`: farm art, crop icons, UI assets, effects, audio.
+
+## Data And Save Model
+
+Use local browser storage in version one. `localStorage` is sufficient for the first version because the save data is small. The state shape should be versioned to allow migration later.
+
+Save data includes:
+
+- Save version.
+- Player coins.
+- Current date.
+- Energy or action budget.
+- Inventory items.
+- Plot states.
+- House level.
+- Task progress.
+- Fishing collection data.
+- Unlock flags.
+
+Crop, fish, seed, and task definitions belong in static configuration files rather than in the save itself.
+
+If save data is missing, start a new game. If save data is invalid or from an incompatible version, show a clear recovery/reset path.
+
+## Error Handling
+
+- Invalid plot actions should be disabled in the UI rather than allowed and then rejected.
+- If the player lacks seeds or coins, show a brief message and keep state unchanged.
+- Save failures should show a visible warning and keep the current in-memory session playable.
+- A reset-save control should be available in development/testing builds or settings.
+
+## Testing And Playtest
+
+Verification should include:
+
+- Boot the local game and confirm the farm scene renders.
+- Buy seeds, till a plot, plant, water, sleep, mature, harvest, and sell.
+- Enter fishing, catch or fail a fish, and verify inventory updates.
+- Complete starter task progress through normal play.
+- Refresh the browser and verify save data persists.
+- Reset save and verify a clean start.
+- Check desktop and narrow viewport layouts for UI overlap.
+- Capture screenshots of the initial farm, active plot menu, shop, house panel, and fishing panel.
+
+The game should not be considered complete until it has been opened in a browser and played through the core loop.
+
+## Implementation Notes
+
+The first build should prioritize a polished, coherent vertical slice over a broad feature list. House construction, NPC neighbors, decoration placement, and offline growth should be implemented later only after the farm, time, economy, fishing, tasks, and save loop are stable.
