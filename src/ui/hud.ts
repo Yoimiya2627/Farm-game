@@ -4,7 +4,13 @@ import { strings, t } from '../data/strings';
 import { tasks } from '../data/tasks';
 import type { GameState } from '../state/types';
 
-export function mountHud(root: HTMLElement, store: Store<GameState>): void {
+export type HudPanelId = 'tasks' | 'inventory' | 'shop' | 'settings';
+
+export function mountHud(
+  root: HTMLElement,
+  store: Store<GameState>,
+  onOpenPanel: (panel: HudPanelId) => void = () => undefined,
+): void {
   document.title = t('app.title');
 
   const hud = document.createElement('div');
@@ -12,10 +18,10 @@ export function mountHud(root: HTMLElement, store: Store<GameState>): void {
   hud.innerHTML = `
     <div class="hud-status" data-hud-status></div>
     <div class="hud-actions">
-      ${hudButton('tasks', 'nav.tasks', true)}
-      ${hudButton('inventory', 'nav.inventory')}
-      ${hudButton('shop', 'nav.shop')}
-      ${hudButton('settings', 'nav.settings')}
+      ${hudButton('tasks', 'nav.tasks', 'tasks', true)}
+      ${hudButton('inventory', 'nav.inventory', 'inventory')}
+      ${hudButton('shop', 'nav.shop', 'shop')}
+      ${hudButton('settings', 'nav.settings', 'settings')}
     </div>
   `;
   root.append(hud);
@@ -39,10 +45,21 @@ export function mountHud(root: HTMLElement, store: Store<GameState>): void {
 
   render(store.getState());
   store.subscribe(render);
+
+  for (const button of hud.querySelectorAll<HTMLButtonElement>('[data-panel]')) {
+    button.addEventListener('click', () => {
+      onOpenPanel(button.dataset.panel as HudPanelId);
+    });
+  }
 }
 
-function hudButton(iconName: Parameters<typeof icon>[0], labelKey: keyof typeof strings, badge = false): string {
-  return `<button class="hud-button" type="button" aria-label="${t(labelKey)}" data-panel="${labelKey}">
+function hudButton(
+  iconName: Parameters<typeof icon>[0],
+  labelKey: keyof typeof strings,
+  panel: HudPanelId,
+  badge = false,
+): string {
+  return `<button class="hud-button" type="button" aria-label="${t(labelKey)}" data-panel="${panel}">
     ${icon(iconName)}
     ${badge ? '<span class="hud-badge" data-task-badge>0/5</span>' : ''}
   </button>`;

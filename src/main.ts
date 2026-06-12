@@ -13,6 +13,8 @@ import type { Action } from './systems/rootReducer';
 import { mountHud } from './ui/hud';
 import { createModalManager } from './ui/modalManager';
 import { mountHouseModal } from './ui/modals/house';
+import { openInventoryModal } from './ui/modals/inventory';
+import { openShopModal } from './ui/modals/shop';
 import { mountPlotPopover } from './ui/popover';
 import { mountToasts } from './ui/toasts';
 import { mountDayTransition } from './ui/transition';
@@ -48,7 +50,6 @@ new Phaser.Game({
 });
 
 if (uiRoot) {
-  mountHud(uiRoot, store);
   mountToasts(uiRoot, bus);
   const modalManager = createModalManager(uiRoot);
   let closePopovers: () => void = () => undefined;
@@ -62,6 +63,18 @@ if (uiRoot) {
   });
   const popover = mountPlotPopover(uiRoot, store, dispatch, () => transition.isLocked());
   closePopovers = popover.close;
+  mountHud(uiRoot, store, (panel) => {
+    if (transition.isLocked()) {
+      return;
+    }
+    closePopovers();
+    if (panel === 'shop') {
+      openShopModal({ store, modalManager, dispatch });
+    }
+    if (panel === 'inventory') {
+      openInventoryModal({ store, modalManager });
+    }
+  });
   mountHouseModal({ store, modalManager, transition, closePopovers });
 }
 

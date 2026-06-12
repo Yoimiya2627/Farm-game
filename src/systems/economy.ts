@@ -48,5 +48,5 @@ export function sellItem(state: GameState, itemId: ItemId, qty: number): SystemR
 }
 
 function normalizeQty(qty: number): number {
-  return Math.max(1, Math.min(9, Math.trunc(qty)));
+  return Math.max(1, Math.min(99, Math.trunc(qty)));
 }

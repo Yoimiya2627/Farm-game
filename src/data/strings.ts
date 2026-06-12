@@ -14,6 +14,22 @@ export const strings = {
   'nav.shop': '商店',
   'nav.settings': '设置',
 
+  'shop.title': '商店',
+  'shop.buy': '购买',
+  'shop.sell': '出售',
+  'shop.seedLine': '种子 ¥{price}',
+  'shop.cropLine': '成熟 {days} 天 · 卖 ¥{price}',
+  'shop.unitPrice': '单价 ¥{price}',
+  'shop.total': '合计 ¥{total}',
+  'shop.sellAll': '全部出售',
+  'shop.emptySell': '背包里还没有可以出售的东西',
+
+  'inventory.title': '背包',
+  'inventory.empty': '背包空空如也，去商店买点种子吧',
+  'inventory.seedDesc': '可以播种在已翻好的土地上',
+  'inventory.cropDesc': '成熟收获的作物，可以在商店出售',
+  'inventory.fishDesc': '钓上来的鱼，可以在商店出售',
+
   'house.title': '小木屋 · Lv.{level}',
   'house.slot2': 'Lv.2 ：未来版本开放',
   'house.slot3': 'Lv.3 ：未来版本开放',
