@@ -64,3 +64,13 @@ export function plotCenter(index: number) {
     y: rect.y + rect.height / 2,
   };
 }
+
+export function pondHitArea() {
+  const { rx, ry } = farmLayout.pond;
+  return {
+    x: rx,
+    y: ry,
+    width: rx * 2,
+    height: ry * 2,
+  };
+}

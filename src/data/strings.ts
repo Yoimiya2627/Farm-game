@@ -8,8 +8,14 @@ export const strings = {
   'action.harvest': '收获',
   'action.sleep': '睡觉，进入下一天',
 
+  'nav.tasks': '任务',
+  'nav.inventory': '背包',
+  'nav.shop': '商店',
+  'nav.settings': '设置',
+
   'plot.watered': '今天已浇水，睡觉后生长',
   'plot.unlock': '解锁 ¥{price}',
+  'plot.buySeeds': '去商店买种子',
 
   'err.noEnergy': '体力不足，先去睡一觉吧',
   'err.noCoins': '金币不够',

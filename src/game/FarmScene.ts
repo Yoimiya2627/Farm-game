@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { Store } from '../core/store';
 import type { GameState, Plot } from '../state/types';
-import { farmLayout, plotCenter, plotRect } from './coords';
+import { farmLayout, plotCenter, plotRect, pondHitArea } from './coords';
 import { palette } from './palette';
 import { createFarmTextures, textureKeys } from './textures';
 
@@ -172,9 +172,13 @@ export class FarmScene extends Phaser.Scene {
       });
 
     const { cx, cy, rx, ry } = farmLayout.pond;
+    const pondInput = pondHitArea();
     this.add
       .zone(cx, cy, rx * 2, ry * 2)
-      .setInteractive(new Phaser.Geom.Ellipse(0, 0, rx * 2, ry * 2), Phaser.Geom.Ellipse.Contains)
+      .setInteractive(
+        new Phaser.Geom.Ellipse(pondInput.x, pondInput.y, pondInput.width, pondInput.height),
+        Phaser.Geom.Ellipse.Contains,
+      )
       .on('pointerdown', () => {
         const screen = this.canvasToScreen(cx, cy);
         this.emitSceneTap({ kind: 'pond', ...screen });

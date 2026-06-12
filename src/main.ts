@@ -10,8 +10,12 @@ import { palette } from './game/palette';
 import { load } from './state/save';
 import type { GameState } from './state/types';
 import type { Action } from './systems/rootReducer';
+import { mountHud } from './ui/hud';
+import { mountPlotPopover } from './ui/popover';
+import { mountToasts } from './ui/toasts';
 
 const gameRoot = document.querySelector<HTMLDivElement>('#game-root');
+const uiRoot = document.querySelector<HTMLDivElement>('#ui-root');
 
 if (gameRoot) {
   gameRoot.classList.add('boot-surface');
@@ -39,6 +43,12 @@ new Phaser.Game({
   },
   scene: [new FarmScene({ store })],
 });
+
+if (uiRoot) {
+  mountHud(uiRoot, store);
+  mountToasts(uiRoot, bus);
+  mountPlotPopover(uiRoot, store, dispatch);
+}
 
 if (import.meta.env.DEV) {
   window.__dispatch = dispatch;
