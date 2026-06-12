@@ -11,6 +11,7 @@ export const energyCosts = {
 } as const;
 
 export const plotCount = 12;
+export const harvestYield = 1;
 
 export const grid = {
   columns: 4,
