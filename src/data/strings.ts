@@ -1,0 +1,69 @@
+export const strings = {
+  'app.title': '阳光小农场',
+  'hud.day': '第 {n} 天',
+
+  'action.till': '翻土',
+  'action.plant': '播种',
+  'action.water': '浇水',
+  'action.harvest': '收获',
+  'action.sleep': '睡觉，进入下一天',
+
+  'plot.watered': '今天已浇水，睡觉后生长',
+  'plot.unlock': '解锁 ¥{price}',
+
+  'err.noEnergy': '体力不足，先去睡一觉吧',
+  'err.noCoins': '金币不够',
+  'err.noSeed': '没有这种种子了，去商店看看吧',
+  'err.noItems': '背包里没有足够的物品',
+  'err.badState': '现在不能这样做',
+  'err.locked': '这块土地还没有解锁',
+
+  'sleep.warn.unwatered': '还有 {n} 块田没浇水，今晚不会生长',
+  'sleep.warn.mature': '还有 {n} 块田成熟了没收获（不会枯萎）',
+  'sleep.confirm': '仍要睡觉',
+  'sleep.cancel': '取消',
+
+  'fish.start': '开始垂钓（-8 体力）',
+  'fish.waiting': '等待鱼儿上钩…',
+  'fish.reel': '收杆！',
+  'fish.early': '太心急了，鱼跑了…',
+  'fish.late': '没抓住时机，鱼跑了…',
+  'fish.caught': '钓到了{name}！已放入背包',
+
+  'task.done': '任务完成：{name}（{reward}）',
+  'task.allDone': '新手任务全部完成！干得漂亮！',
+
+  'save.fail': '保存失败：浏览器存储不可用，本次进度仅保留在内存中',
+  'save.corrupt': '存档已损坏，已为你重新开始（旧数据已备份）',
+  'reset.done': '已重新开始新的农场',
+
+  'crop.radish': '萝卜',
+  'crop.wheat': '小麦',
+  'crop.tomato': '番茄',
+  'crop.pumpkin': '南瓜',
+
+  'seed.radish': '萝卜种子',
+  'seed.wheat': '小麦种子',
+  'seed.tomato': '番茄种子',
+  'seed.pumpkin': '南瓜种子',
+
+  'fish.crucian': '小鲫鱼',
+  'fish.carp': '鲤鱼',
+  'fish.grass_carp': '草鱼',
+  'fish.koi': '锦鲤',
+
+  'task.t_plant': '播下希望',
+  'task.t_water': '用心浇灌',
+  'task.t_harvest': '丰收时刻',
+  'task.t_sell': '第一桶金',
+  'task.t_fish': '小小渔夫',
+} as const;
+
+export type StringKey = keyof typeof strings;
+
+export function t(key: StringKey, params: Record<string, string | number> = {}): string {
+  return strings[key].replace(/\{(\w+)\}/g, (match, name: string) => {
+    const value = params[name];
+    return value === undefined ? match : String(value);
+  });
+}
