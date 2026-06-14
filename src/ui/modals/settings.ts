@@ -1,13 +1,21 @@
 import { t } from '../../data/strings';
 import type { Store } from '../../core/store';
+import type { StorageResult } from '../../state/save';
 import type { GameState } from '../../state/types';
 import type { Action } from '../../systems/rootReducer';
 import type { ModalManager } from '../modalManager';
+
+export interface SaveControls {
+  isAutosavePaused(): boolean;
+  setAutosavePaused(paused: boolean): void;
+  saveNow(): StorageResult;
+}
 
 export interface SettingsModalOptions {
   modalManager: ModalManager;
   store: Store<GameState>;
   dispatch: (action: Action) => unknown;
+  saveControls?: SaveControls;
 }
 
 export interface SettingsCopy {
@@ -16,6 +24,11 @@ export interface SettingsCopy {
   soundOn: string;
   soundOff: string;
   reset: string;
+  saveManagement: string;
+  saveNow: string;
+  saveNowDone: string;
+  autosave: string;
+  autosaveNote: string;
   resetConfirm: string;
   confirmReset: string;
   cancelReset: string;
@@ -30,6 +43,11 @@ export function getSettingsCopy(): SettingsCopy {
     soundOn: t('settings.soundOn'),
     soundOff: t('settings.soundOff'),
     reset: t('settings.reset'),
+    saveManagement: t('settings.saveManagement'),
+    saveNow: t('settings.saveNow'),
+    saveNowDone: t('settings.saveNowDone'),
+    autosave: t('settings.autosave'),
+    autosaveNote: t('settings.autosaveNote'),
     resetConfirm: t('settings.resetConfirm'),
     confirmReset: t('settings.confirmReset'),
     cancelReset: t('settings.cancelReset'),
@@ -38,10 +56,41 @@ export function getSettingsCopy(): SettingsCopy {
   };
 }
 
-export function openSettingsModal({ modalManager, store, dispatch }: SettingsModalOptions): void {
+export interface SaveManagementViewModel {
+  title: string;
+  versionLine: string;
+  autosaveLabel: string;
+  autosaveStatus: string;
+  autosaveToggle: string;
+  saveNow: string;
+  note: string;
+}
+
+export function getSaveManagementViewModel(
+  state: GameState,
+  autosavePaused: boolean,
+): SaveManagementViewModel {
+  return {
+    title: t('settings.saveManagement'),
+    versionLine: t('settings.saveVersion', { version: state.version }),
+    autosaveLabel: t('settings.autosave'),
+    autosaveStatus: t(autosavePaused ? 'settings.autosavePaused' : 'settings.autosaveOn'),
+    autosaveToggle: t(autosavePaused ? 'settings.resumeAutosave' : 'settings.pauseAutosave'),
+    saveNow: t('settings.saveNow'),
+    note: t('settings.autosaveNote'),
+  };
+}
+
+export function openSettingsModal({
+  modalManager,
+  store,
+  dispatch,
+  saveControls,
+}: SettingsModalOptions): void {
   const copy = getSettingsCopy();
   const handle = modalManager.open({ title: copy.title, className: 'settings-modal' });
   let confirmingReset = false;
+  let saveMessage = '';
 
   function render(): void {
     handle.body.innerHTML = '';
@@ -66,8 +115,54 @@ export function openSettingsModal({ modalManager, store, dispatch }: SettingsMod
     soundRow.append(soundLabel, soundButton);
     handle.body.append(soundRow);
 
-    const resetRow = document.createElement('section');
-    resetRow.className = 'settings-row';
+    const saveModel = getSaveManagementViewModel(
+      store.getState(),
+      saveControls?.isAutosavePaused() ?? false,
+    );
+    const saveSection = document.createElement('section');
+    saveSection.className = 'settings-save-section';
+
+    const saveTitle = document.createElement('h3');
+    saveTitle.className = 'settings-section-title';
+    saveTitle.textContent = saveModel.title;
+
+    const saveMeta = document.createElement('div');
+    saveMeta.className = 'settings-save-meta';
+    saveMeta.innerHTML = `
+      <span>${saveModel.versionLine}</span>
+      <span>${saveModel.autosaveLabel}：${saveModel.autosaveStatus}</span>
+    `;
+
+    const saveActions = document.createElement('div');
+    saveActions.className = 'settings-save-actions';
+
+    const saveNowButton = document.createElement('button');
+    saveNowButton.className = 'secondary-action settings-save-now';
+    saveNowButton.type = 'button';
+    saveNowButton.textContent = saveModel.saveNow;
+    saveNowButton.disabled = saveControls === undefined;
+    saveNowButton.addEventListener('click', () => {
+      const result = saveControls?.saveNow();
+      saveMessage = result?.ok ? copy.saveNowDone : t('save.fail');
+      render();
+    });
+
+    const autosaveToggle = document.createElement('button');
+    autosaveToggle.className = 'secondary-action settings-autosave-toggle';
+    autosaveToggle.type = 'button';
+    autosaveToggle.disabled = saveControls === undefined;
+    autosaveToggle.setAttribute('aria-pressed', String(!(saveControls?.isAutosavePaused() ?? false)));
+    autosaveToggle.textContent = saveModel.autosaveToggle;
+    autosaveToggle.addEventListener('click', () => {
+      if (!saveControls) {
+        return;
+      }
+      saveControls.setAutosavePaused(!saveControls.isAutosavePaused());
+      saveMessage = '';
+      render();
+    });
+
+    saveActions.append(saveNowButton, autosaveToggle);
 
     const resetButton = document.createElement('button');
     resetButton.className = 'secondary-action danger-outline settings-reset-button';
@@ -78,8 +173,12 @@ export function openSettingsModal({ modalManager, store, dispatch }: SettingsMod
       render();
     });
 
-    resetRow.append(resetButton);
-    handle.body.append(resetRow);
+    const saveNote = document.createElement('p');
+    saveNote.className = 'settings-save-note';
+    saveNote.textContent = saveMessage || saveModel.note;
+
+    saveSection.append(saveTitle, saveMeta, saveActions, resetButton, saveNote);
+    handle.body.append(saveSection);
 
     if (confirmingReset) {
       const confirmPanel = document.createElement('section');

@@ -19,15 +19,35 @@ describe('responsive rules', () => {
 }`);
   });
 
+  it('keeps modal body scrollable inside short viewports', () => {
+    expect(css).toContain('grid-template-rows: auto minmax(0, 1fr)');
+    expect(css).toContain('overflow: auto');
+  });
+
   it('keeps the settings sound toggle in a stable touch-friendly row', () => {
     expect(css).toContain('.settings-sound-row');
     expect(css).toContain('grid-template-columns: 1fr auto');
     expect(css).toContain('.settings-sound-toggle');
   });
 
+  it('keeps the settings save management area touch-friendly', () => {
+    expect(css).toContain('.settings-save-section');
+    expect(css).toContain('.settings-save-actions');
+    expect(css).toContain('.settings-save-now');
+    expect(css).toContain('.settings-autosave-toggle');
+    expect(css).toContain('.settings-modal .modal-body');
+  });
+
   it('compacts fishing panels for short landscape phone viewports', () => {
     expect(css).toContain('@media (max-height: 460px) and (orientation: landscape)');
     expect(css).toContain('.fishing-modal .modal-body');
     expect(css).toContain('min-height: 132px');
+  });
+
+  it('positions the guidance objective bar outside the main farm grid on phone landscape', () => {
+    expect(css).toContain('.guidance-layer');
+    expect(css).toContain('.guidance-objective');
+    expect(css).toContain('@media (max-height: 460px) and (orientation: landscape)');
+    expect(css).toContain('.guidance-objective');
   });
 });

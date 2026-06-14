@@ -13,7 +13,7 @@ import type { Action } from '../../systems/rootReducer';
 import { icon } from '../icons';
 import type { ModalManager } from '../modalManager';
 
-type ShopTab = 'buy' | 'sell';
+export type ShopTab = 'buy' | 'sell';
 
 export interface BuyOption {
   cropId: CropId;
@@ -35,6 +35,7 @@ export interface ShopModalOptions {
   store: { getState(): GameState };
   modalManager: ModalManager;
   dispatch: (action: Action) => unknown;
+  initialTab?: ShopTab;
 }
 
 export function getBuyOptions(state: GameState): BuyOption[] {
@@ -71,9 +72,14 @@ export function getSellRows(state: GameState): SellRow[] {
   });
 }
 
-export function openShopModal({ store, modalManager, dispatch }: ShopModalOptions): void {
+export function openShopModal({
+  store,
+  modalManager,
+  dispatch,
+  initialTab = 'buy',
+}: ShopModalOptions): void {
   const handle = modalManager.open({ title: t('shop.title'), className: 'shop-modal' });
-  let activeTab: ShopTab = 'buy';
+  let activeTab: ShopTab = initialTab;
   const buyQty: Partial<Record<CropId, number>> = {};
   const sellQty: Partial<Record<ItemId, number>> = {};
 

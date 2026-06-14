@@ -25,10 +25,13 @@ export function createModalManager(root: HTMLElement): ModalManager {
   let currentOnClose: (() => void) | undefined;
 
   function close(): void {
-    current?.remove();
+    const closing = current;
+    const onClose = currentOnClose;
     current = undefined;
-    currentOnClose?.();
     currentOnClose = undefined;
+    closing?.remove();
+    clearGuidanceHighlights();
+    onClose?.();
   }
 
   return {
@@ -87,4 +90,9 @@ export function createModalManager(root: HTMLElement): ModalManager {
       return current !== undefined;
     },
   };
+}
+
+function clearGuidanceHighlights(): void {
+  window.dispatchEvent(new CustomEvent('farm:guidance-highlight', { detail: { kind: 'clear' } }));
+  window.dispatchEvent(new CustomEvent('farm:guidance-clear-ui-highlight'));
 }

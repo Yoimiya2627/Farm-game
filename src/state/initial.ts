@@ -1,6 +1,13 @@
 import { initialResources, lockedPlotIndices, plotCount } from '../data/balance';
 import { tasks as taskDefinitions } from '../data/tasks';
-import type { GameState, Plot, TaskId, TaskProgress } from './types';
+import type { GameState, GuidanceState, Plot, TaskId, TaskProgress } from './types';
+
+export function newGuidanceState(): GuidanceState {
+  return {
+    welcomeSeen: false,
+    seenMoments: {},
+  };
+}
 
 export function newGameState(now: number): GameState {
   const locked = new Set<number>(lockedPlotIndices);
@@ -19,7 +26,7 @@ export function newGameState(now: number): GameState {
   ) as Record<TaskId, TaskProgress>;
 
   return {
-    version: 1,
+    version: 2,
     day: 1,
     coins: initialResources.coins,
     energy: initialResources.energy,
@@ -33,6 +40,7 @@ export function newGameState(now: number): GameState {
       totalCasts: 0,
       fishCaught: {},
     },
+    guidance: newGuidanceState(),
     settings: {
       sound: true,
     },

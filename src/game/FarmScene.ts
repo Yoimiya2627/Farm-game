@@ -12,6 +12,11 @@ export type SceneTapDetail =
   | { kind: 'house'; screenX: number; screenY: number }
   | { kind: 'pond'; screenX: number; screenY: number };
 
+export type GuidanceHighlightDetail =
+  | { kind: 'clear' }
+  | { kind: 'plot'; plotIndices: number[] }
+  | { kind: 'sceneObject'; target: 'house' | 'pond' };
+
 export interface FarmSceneDeps {
   store: Store<GameState>;
   bus: EventBus;
@@ -42,6 +47,9 @@ export class FarmScene extends Phaser.Scene {
   private unsubscribeStore: (() => void) | undefined;
   private eventUnsubscribers: Array<() => void> = [];
   private removeCanvasInput: (() => void) | undefined;
+  private removeGuidanceHighlightListener: (() => void) | undefined;
+  private guidanceHighlight: Phaser.GameObjects.Graphics | undefined;
+  private guidanceHighlightTween: Phaser.Tweens.Tween | undefined;
 
   constructor({ store, bus }: FarmSceneDeps) {
     super('FarmScene');
@@ -54,6 +62,7 @@ export class FarmScene extends Phaser.Scene {
     this.composeFarm();
     this.createPlotViews();
     this.createCanvasInput();
+    this.createGuidanceHighlightListener();
 
     this.unsubscribeStore = this.store.subscribe(() => {
       this.dirty = true;
@@ -65,6 +74,8 @@ export class FarmScene extends Phaser.Scene {
     this.events.once('shutdown', () => {
       this.unsubscribeStore?.();
       this.removeCanvasInput?.();
+      this.removeGuidanceHighlightListener?.();
+      this.clearGuidanceHighlight();
       for (const unsubscribe of this.eventUnsubscribers) {
         unsubscribe();
       }
@@ -184,6 +195,7 @@ export class FarmScene extends Phaser.Scene {
       }
 
       event.preventDefault();
+      this.clearGuidanceHighlight();
       this.emitSceneTap({ ...target, screenX: event.clientX, screenY: event.clientY });
     };
 
@@ -342,6 +354,69 @@ export class FarmScene extends Phaser.Scene {
 
   private emitSceneTap(detail: SceneTapDetail): void {
     window.dispatchEvent(new CustomEvent<SceneTapDetail>('farm:scene-tap', { detail }));
+  }
+
+  private createGuidanceHighlightListener(): void {
+    const handleHighlight = (event: Event) => {
+      const detail = (event as CustomEvent<GuidanceHighlightDetail>).detail;
+      this.renderGuidanceHighlight(detail);
+    };
+
+    window.addEventListener('farm:guidance-highlight', handleHighlight);
+    this.removeGuidanceHighlightListener = () => {
+      window.removeEventListener('farm:guidance-highlight', handleHighlight);
+    };
+  }
+
+  private renderGuidanceHighlight(detail: GuidanceHighlightDetail | undefined): void {
+    this.clearGuidanceHighlight();
+    if (!detail || detail.kind === 'clear') {
+      return;
+    }
+
+    const highlight = this.add.graphics().setDepth(50);
+    highlight.lineStyle(6, palette.accent, 0.95);
+    highlight.fillStyle(palette.accent, 0.08);
+
+    if (detail.kind === 'plot') {
+      for (const plotIndex of detail.plotIndices) {
+        const rect = plotRect(plotIndex);
+        highlight.fillRoundedRect(rect.x - 8, rect.y - 8, rect.width + 16, rect.height + 16, 14);
+        highlight.strokeRoundedRect(rect.x - 8, rect.y - 8, rect.width + 16, rect.height + 16, 14);
+      }
+    }
+
+    if (detail.kind === 'sceneObject' && detail.target === 'house') {
+      const rect = farmLayout.house.footprint;
+      highlight.fillRoundedRect(rect.x - 10, rect.y - 10, rect.width + 20, rect.height + 20, 20);
+      highlight.strokeRoundedRect(rect.x - 10, rect.y - 10, rect.width + 20, rect.height + 20, 20);
+    }
+
+    if (detail.kind === 'sceneObject' && detail.target === 'pond') {
+      const { cx, cy, rx, ry } = farmLayout.pond;
+      highlight.fillEllipse(cx, cy, rx * 2 + 28, ry * 2 + 28);
+      highlight.strokeEllipse(cx, cy, rx * 2 + 28, ry * 2 + 28);
+    }
+
+    this.guidanceHighlight = highlight;
+    if (!this.prefersReducedMotion()) {
+      this.guidanceHighlightTween = this.tweens.add({
+        targets: highlight,
+        alpha: 0.45,
+        yoyo: true,
+        repeat: -1,
+        duration: 620,
+        ease: 'Sine.easeInOut',
+      });
+    }
+  }
+
+  private clearGuidanceHighlight(): void {
+    this.guidanceHighlightTween?.stop();
+    this.guidanceHighlightTween?.remove();
+    this.guidanceHighlightTween = undefined;
+    this.guidanceHighlight?.destroy();
+    this.guidanceHighlight = undefined;
   }
 
   private prefersReducedMotion(): boolean {

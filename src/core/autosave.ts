@@ -7,6 +7,8 @@ import type { AutosaveRequest } from './dispatch';
 export interface AutosaveController {
   schedule(request: AutosaveRequest): void;
   saveNow(state?: GameState): StorageResult;
+  setPaused(paused: boolean): void;
+  isPaused(): boolean;
   dispose(): void;
 }
 
@@ -29,6 +31,7 @@ export function createAutosaveController({
 }: AutosaveControllerOptions): AutosaveController {
   let pendingTimer: TimerId | undefined;
   let saveFailureReported = failureAlreadyReported;
+  let paused = false;
 
   function clearPending(): void {
     if (pendingTimer !== undefined) {
@@ -49,6 +52,11 @@ export function createAutosaveController({
 
   return {
     schedule(request) {
+      if (paused && request.action.type !== 'RESET_SAVE') {
+        clearPending();
+        return;
+      }
+
       if (request.immediate) {
         persist(request.state);
         return;
@@ -63,6 +71,17 @@ export function createAutosaveController({
 
     saveNow(state = getState()) {
       return persist(state);
+    },
+
+    setPaused(nextPaused) {
+      paused = nextPaused;
+      if (paused) {
+        clearPending();
+      }
+    },
+
+    isPaused() {
+      return paused;
     },
 
     dispose() {

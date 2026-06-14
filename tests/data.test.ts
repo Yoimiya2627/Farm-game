@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { energyCosts, initialResources, plotUnlockPrices } from '../src/data/balance';
 import { crops } from '../src/data/crops';
 import { fish } from '../src/data/fish';
+import { guidanceCtaTypes, guidanceObjectives } from '../src/data/guidance';
 import { cropItemOf, fishItemOf, seedOf, sellPriceOf } from '../src/data/items';
 import { strings, t } from '../src/data/strings';
 import { tasks } from '../src/data/tasks';
@@ -53,6 +54,15 @@ describe('data configuration', () => {
       ...crops.map((crop) => crop.nameKey),
       ...fish.map((entry) => entry.nameKey),
       ...tasks.map((task) => task.nameKey),
+      ...guidanceObjectives.flatMap((objective) => [
+        objective.titleKey,
+        objective.descriptionKey,
+        objective.ctaLabelKey,
+      ]),
+      'guidance.welcome.title',
+      'guidance.welcome.body',
+      'guidance.welcome.start',
+      'guidance.objective.label',
       'app.title',
       'hud.day',
       'action.sleep',
@@ -65,5 +75,18 @@ describe('data configuration', () => {
 
     expect(t('hud.day', { n: 3 })).toBe('第 3 天');
     expect(t('plot.unlock', { price: 150 })).toBe('解锁 ¥150');
+  });
+  it('defines only the guidance CTA types allowed by the spec', () => {
+    expect(guidanceCtaTypes).toEqual([
+      'focusPlot',
+      'openShopBuy',
+      'openShopSell',
+      'openHouse',
+      'openTasks',
+      'openFishing',
+      'openInventory',
+      'highlightSceneObject',
+      'highlightHudButton',
+    ]);
   });
 });

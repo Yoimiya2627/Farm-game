@@ -148,6 +148,137 @@ Filenames may vary slightly; the **directory boundaries may not** (§10.2).
 - Screenshots: use browser devtools device emulation at the exact §8 css-px sizes. If available, `npx playwright screenshot` against `npm run preview` is a nice-to-have for repeatability — optional, not a dependency of the repo.
 - Console check: zero errors/warnings at boot and during the core loop is part of every milestone's Verify.
 
-## 4. After v1 ships
+## 4. v1.1.5 implementation plan - New player guidance and goal navigation
+
+This plan implements the v1.1.5 spec in `GAME_DESIGN.md` §14.5. It must start only after v1.1 polish verification is complete. The feature is guidance and navigation only: CTAs may open panels or highlight targets, but they must never perform farming, buying, selling, fishing, sleeping, harvesting, or task completion for the player.
+
+### v1.1.5 M1 - Documentation and data specification
+
+**Goal:** Lock the guidance contract before code changes.
+
+**Files likely touched:**
+
+- `GAME_DESIGN.md`
+- `src/data/strings.ts`
+- `src/data/guidance.ts` or equivalent static config file
+- `tests/data.test.ts`
+
+**Work:**
+
+1. Confirm `GAME_DESIGN.md` contains the v1.1.5 welcome, current-goal bar, CTA list, highlighting rules, priority list, SaveV2 design, and non-goals.
+2. Define `GuidanceGoalId`, `GuidanceMomentId`, and the exact CTA type union:
+   `focusPlot`, `openShopBuy`, `openShopSell`, `openHouse`, `openTasks`, `openFishing`, `openInventory`, `highlightSceneObject`, `highlightHudButton`.
+3. Add all welcome, goal, CTA, and guidance moment copy to `src/data/strings.ts`.
+4. Add data tests that every guidance config string key exists and every CTA type is recognized.
+
+**Verify:** `npm test`, `npm run build`, `npm run check:layers`.
+
+### v1.1.5 M2 - Save migration
+
+**Goal:** Add the guidance persistence fields without breaking existing localStorage saves.
+
+**Files likely touched:**
+
+- `src/state/types.ts`
+- `src/state/save.ts`
+- `src/state/initial.ts`
+- `tests/save.test.ts`
+
+**Work:**
+
+1. Add SaveV2 with `guidance: { welcomeSeen: boolean; seenMoments: Partial<Record<GuidanceMomentId, boolean>> }`.
+2. Keep the storage key `farm_game_save_v1`.
+3. Add `CURRENT_VERSION = 2` and `migrateV1ToV2(old)` with default `welcomeSeen: false` and `seenMoments: {}`.
+4. Ensure unknown future versions still use the corrupt-save backup path.
+5. Add migration tests using a real SaveV1-shaped blob, plus latest round-trip tests.
+
+**Verify:** `npm test`, `npm run build`, `npm run check:layers`.
+
+### v1.1.5 M3 - Pure guidance system
+
+**Goal:** Compute one current goal from `GameState` without UI, Phaser, DOM, Date, or random dependencies.
+
+**Files likely touched:**
+
+- `src/systems/guidance.ts`
+- `src/systems/rootReducer.ts` or action router if marking moments needs an action
+- `src/state/types.ts`
+- `tests/guidance.test.ts`
+
+**Work:**
+
+1. Implement a pure selector that returns one goal using the §14.5.8 priority list.
+2. Do not save the current goal id.
+3. Add an action or reducer path for marking `welcomeSeen` and `seenMoments` only.
+4. Test the priority order: welcome, mature crops, sellable items, day-one till, day-one plant, day-one water, day-one sleep, day-two growth moment, buy seeds, fishing, tasks, free play.
+5. Test that guidance CTAs return navigation/highlight targets only and never dispatch gameplay-completing actions.
+
+**Verify:** `npm test`, `npm run build`, `npm run check:layers`.
+
+### v1.1.5 M4 - DOM welcome panel and current-goal bar
+
+**Goal:** Render the guidance UI with touch-friendly DOM/CSS.
+
+**Files likely touched:**
+
+- `src/ui/guidance.ts`
+- `src/ui/styles/global.css`
+- `src/ui/modalManager.ts`
+- `src/ui/modals/shop.ts`
+- `src/ui/modals/house.ts`
+- `src/ui/modals/tasks.ts`
+- `src/ui/modals/inventory.ts`
+- `src/ui/modals/fishing.ts`
+- `tests/ui-models.test.ts` or equivalent if the project already has UI model tests
+
+**Work:**
+
+1. Show the welcome panel once for new saves and mark `welcomeSeen` when closed.
+2. Render a compact current-goal bar with label, title, description, progress, and CTA.
+3. Wire CTA navigation to open the correct existing panel or request a highlight.
+4. Keep the bar off the crop grid, especially on phone landscape.
+5. Ensure clicking the goal body and CTA button uses the same navigation behavior.
+
+**Verify:** `npm test`, `npm run build`, `npm run check:layers`, plus browser check before marking the milestone complete.
+
+### v1.1.5 M5 - Phaser and HUD highlighting
+
+**Goal:** Add render-only highlighting for scene objects, plots, and HUD buttons.
+
+**Files likely touched:**
+
+- `src/game/FarmScene.ts`
+- `src/game/coords.ts`
+- `src/ui/hud.ts`
+- `src/ui/guidance.ts`
+- `src/ui/styles/global.css`
+- `tests/scene-highlight.test.ts` or equivalent if scene helpers are already tested
+
+**Work:**
+
+1. Add a single active highlight target channel.
+2. Phaser renders plot, house, pond, or scene-object highlights but does not choose goals or inspect rule priority.
+3. DOM renders HUD-button highlights.
+4. Clear highlights when the goal completes, the player clicks the highlighted target, the related panel closes, or the current goal changes.
+5. Use a static outline/glow when `prefers-reduced-motion` is active.
+
+**Verify:** `npm test`, `npm run build`, `npm run check:layers`, plus browser highlight smoke on desktop and mobile landscape.
+
+### v1.1.5 M6 - Integration and QA
+
+**Goal:** Prove the guidance loop works without regressing the existing farm loop.
+
+**Work:**
+
+1. Run a clean-save browser playthrough: welcome -> till two plots -> plant radish -> water -> sleep.
+2. Verify day-two watered and unwatered growth messages in separate saves.
+3. Verify mature-crop, sellable-item, buy-seeds, fishing, tasks, and free-play goal selection.
+4. Verify existing saves migrate and keep all previous progress.
+5. Capture screenshots for UI-visible changes on the device matrix if the owner requests or if layout changes are substantial.
+6. Update `PROJECT_STATUS.md`, `BACKLOG.md`, `CHANGELOG.md`, and `PLAYTEST_LOG.md` only after actual implementation and browser QA.
+
+**Verify:** `npm test`, `npm run build`, `npm run check:layers`, and a recorded browser playtest.
+
+## 5. After v1 ships
 
 Switch to `ITERATION_PLAYBOOK.md` for all subsequent changes (audits → backlog → spec-first edits → implement → §15 regression). Do not add features outside that process.

@@ -68,6 +68,7 @@ select {
 
 #ui-root > .plot-popover-shield,
 #ui-root > .plot-popover,
+#ui-root > .guidance-layer,
 #ui-root > .toast-host,
 #ui-root > .modal-backdrop,
 #ui-root > .portrait-fallback,
@@ -176,6 +177,115 @@ select {
   color: var(--ink);
   font-size: 11px;
   font-weight: 800;
+}
+
+.guidance-layer {
+  position: fixed;
+  z-index: 18;
+  top: max(68px, calc(env(safe-area-inset-top) + 62px));
+  left: 50%;
+  width: min(520px, calc(100vw - 220px));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.guidance-objective {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 178, 62, 0.7);
+  border-radius: 8px;
+  background: rgba(255, 253, 247, 0.94);
+  box-shadow: 0 8px 24px rgba(63, 58, 51, 0.2);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.guidance-objective:focus-visible {
+  outline: 3px solid rgba(255, 178, 62, 0.58);
+  outline-offset: 2px;
+}
+
+.guidance-copy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.guidance-label {
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.guidance-title {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.22;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.guidance-description {
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.guidance-meta {
+  display: flex;
+  min-width: 122px;
+  align-items: center;
+  justify-content: end;
+  gap: 8px;
+}
+
+.guidance-progress {
+  min-width: 34px;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 900;
+  text-align: right;
+}
+
+.guidance-cta {
+  min-height: 38px;
+  max-width: 128px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1.15;
+  cursor: pointer;
+}
+
+.hud-button.is-guidance-highlight {
+  outline: 3px solid rgba(255, 178, 62, 0.8);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px rgba(255, 178, 62, 0.2), 0 4px 16px rgba(63, 58, 51, 0.18);
+  animation: guidance-hud-pulse 720ms ease-in-out infinite alternate;
+}
+
+.welcome-copy {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 700;
+  line-height: 1.55;
+}
+
+.welcome-start {
+  width: 100%;
 }
 
 .plot-popover-shield {
@@ -326,6 +436,7 @@ select {
 
 .modal-panel {
   display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
   width: min(560px, 100%);
   max-height: min(620px, calc(100vh - 32px));
   overflow: hidden;
@@ -561,6 +672,9 @@ button:disabled {
 }
 
 .settings-row,
+.settings-save-section,
+.settings-save-meta,
+.settings-save-note,
 .settings-confirm,
 .settings-note,
 .settings-version {
@@ -592,6 +706,55 @@ button:disabled {
 
 .settings-reset-button {
   width: 100%;
+}
+
+.settings-save-section {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--panel-border);
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.settings-section-title {
+  margin: 0;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.25;
+}
+
+.settings-save-meta {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid rgba(88, 179, 104, 0.18);
+  background: rgba(88, 179, 104, 0.08);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.settings-save-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.settings-save-now,
+.settings-autosave-toggle {
+  min-height: 44px;
+}
+
+.settings-save-note {
+  min-height: 40px;
+  margin: 0;
+  padding: 10px 12px;
+  background: rgba(255, 178, 62, 0.12);
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.35;
 }
 
 .settings-confirm {
@@ -878,6 +1041,16 @@ button:disabled {
   }
 }
 
+@keyframes guidance-hud-pulse {
+  from {
+    transform: translateY(0);
+  }
+
+  to {
+    transform: translateY(-3px);
+  }
+}
+
 .day-transition {
   position: fixed;
   z-index: 60;
@@ -934,6 +1107,26 @@ button:disabled {
     width: 44px;
     height: 44px;
     border-radius: 8px;
+  }
+
+  .guidance-layer {
+    top: max(62px, calc(env(safe-area-inset-top) + 58px));
+    width: min(430px, calc(100vw - 24px));
+  }
+
+  .guidance-objective {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 9px 10px;
+  }
+
+  .guidance-description {
+    white-space: normal;
+  }
+
+  .guidance-meta {
+    min-width: 0;
+    justify-content: space-between;
   }
 
   .plot-popover {
@@ -994,6 +1187,69 @@ button:disabled {
 }
 
 @media (max-height: 460px) and (orientation: landscape) {
+  .guidance-layer {
+    top: max(56px, calc(env(safe-area-inset-top) + 52px));
+    width: min(420px, calc(100vw - 260px));
+  }
+
+  .guidance-objective {
+    min-height: 48px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 7px 9px;
+  }
+
+  .guidance-label {
+    display: none;
+  }
+
+  .guidance-title {
+    font-size: 14px;
+  }
+
+  .guidance-description {
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .guidance-meta {
+    min-width: 104px;
+    gap: 6px;
+  }
+
+  .guidance-cta {
+    min-height: 34px;
+    max-width: 104px;
+    padding: 7px 8px;
+    font-size: 12px;
+  }
+
+  .settings-modal .modal-body {
+    gap: 8px;
+    padding: 10px 12px 12px;
+  }
+
+  .settings-sound-row {
+    min-height: 44px;
+    padding: 8px 10px;
+  }
+
+  .settings-save-section {
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .settings-save-meta,
+  .settings-save-note,
+  .settings-note {
+    padding: 8px 10px;
+  }
+
+  .settings-save-note,
+  .settings-note {
+    min-height: auto;
+  }
+
   .fishing-modal .modal-panel {
     max-height: calc(100vh - 16px);
   }

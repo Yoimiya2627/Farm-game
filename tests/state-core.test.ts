@@ -47,10 +47,14 @@ describe('state and core plumbing', () => {
   it('creates the specified new game state', () => {
     const state = newGameState(1234);
 
-    expect(state.version).toBe(1);
+    expect(state.version).toBe(2);
     expect(state.day).toBe(1);
     expect(state.coins).toBe(80);
     expect(state.energy).toBe(100);
+    expect(state.guidance).toEqual({
+      welcomeSeen: false,
+      seenMoments: {},
+    });
     expect(state.inventory.seed_radish).toBe(4);
     expect(state.plots).toHaveLength(12);
     expect(state.plots.slice(0, 8).every((plot) => plot.status === 'empty')).toBe(true);
@@ -71,6 +75,43 @@ describe('state and core plumbing', () => {
     expect(loadResult.recovered).toBe('loaded');
     expect(loadResult.state.coins).toBe(123);
     expect(loadResult.state.updatedAt).toBe(2000);
+    expect(loadResult.state).not.toHaveProperty('currentObjectiveId');
+  });
+
+  it('migrates an untouched day-one v1 save to v2 guidance defaults while keeping the same storage key', () => {
+    const storage = new MemoryStorage();
+    const { guidance: _guidance, ...latestState } = newGameState(100);
+    const v1State = { ...latestState, version: 1 };
+    storage.setItem(SAVE_KEY, JSON.stringify(v1State));
+
+    const result = load(storage, 9999);
+
+    expect(result.recovered).toBe('loaded');
+    expect(result.state.version).toBe(2);
+    expect(result.state.guidance).toEqual({
+      welcomeSeen: false,
+      seenMoments: {},
+    });
+    expect(result.state.coins).toBe(v1State.coins);
+    expect(storage.getItem(SAVE_BACKUP_KEY)).toBeNull();
+  });
+
+  it('marks migrated v1 saves with existing progress as having seen the welcome', () => {
+    const storage = new MemoryStorage();
+    const { guidance: _guidance, ...latestState } = newGameState(100);
+    const v1State = { ...latestState, version: 1, day: 3 };
+    storage.setItem(SAVE_KEY, JSON.stringify(v1State));
+
+    const result = load(storage, 9999);
+
+    expect(result.recovered).toBe('loaded');
+    expect(result.state.version).toBe(2);
+    expect(result.state.guidance).toEqual({
+      welcomeSeen: true,
+      seenMoments: {},
+    });
+    expect(result.state.day).toBe(3);
+    expect(storage.getItem(SAVE_BACKUP_KEY)).toBeNull();
   });
 
   it('backs up corrupt save data and starts fresh', () => {
@@ -86,7 +127,7 @@ describe('state and core plumbing', () => {
 
   it('treats unsupported versions as corrupt and starts fresh', () => {
     const storage = new MemoryStorage();
-    storage.setItem(SAVE_KEY, JSON.stringify({ ...newGameState(100), version: 2 }));
+    storage.setItem(SAVE_KEY, JSON.stringify({ ...newGameState(100), version: 999 }));
 
     const result = load(storage, 5555);
 
@@ -106,7 +147,7 @@ describe('state and core plumbing', () => {
     storage.setItem(SAVE_KEY, '{oops');
     expect(hasInvalidStoredSave(storage)).toBe(true);
 
-    storage.setItem(SAVE_KEY, JSON.stringify({ ...newGameState(1), version: 2 }));
+    storage.setItem(SAVE_KEY, JSON.stringify({ ...newGameState(1), version: 999 }));
     expect(hasInvalidStoredSave(storage)).toBe(true);
   });
 

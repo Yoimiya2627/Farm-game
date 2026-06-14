@@ -70,5 +70,7 @@ const immediateAutosaveActions = new Set<Action['type']>([
   'BUY_SEED',
   'SELL_ITEM',
   'SET_SOUND',
+  'MARK_WELCOME_SEEN',
+  'MARK_GUIDANCE_MOMENT',
   'RESET_SAVE',
 ]);

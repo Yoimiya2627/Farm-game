@@ -22,12 +22,16 @@ export interface HouseModalOptions {
   closePopovers: () => void;
 }
 
+export interface HouseModalController {
+  open(): void;
+}
+
 export function mountHouseModal({
   store,
   modalManager,
   transition,
   closePopovers,
-}: HouseModalOptions): void {
+}: HouseModalOptions): HouseModalController {
   window.addEventListener('farm:scene-tap', (event) => {
     if (transition.isLocked()) {
       return;
@@ -99,6 +103,10 @@ export function mountHouseModal({
     actions.append(cancel, confirm);
     handle.body.append(list, actions);
   }
+
+  return {
+    open: openHousePanel,
+  };
 }
 
 function lockedSlot(label: string): HTMLElement {

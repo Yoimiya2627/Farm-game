@@ -6,7 +6,7 @@ import { createStore } from '../src/core/store';
 import { newGameState } from '../src/state/initial';
 import { SAVE_KEY, type StorageLike } from '../src/state/save';
 import type { GameEvent } from '../src/state/types';
-import { getSettingsCopy } from '../src/ui/modals/settings';
+import { getSaveManagementViewModel, getSettingsCopy } from '../src/ui/modals/settings';
 
 class MemoryStorage implements StorageLike {
   private readonly data = new Map<string, string>();
@@ -123,6 +123,45 @@ describe('persistence wiring', () => {
     expect(JSON.parse(storage.getItem(SAVE_KEY) ?? '{}').coins).toBe(77);
   });
 
+  it('pauses autosave while still allowing manual saves and reset saves', () => {
+    vi.useFakeTimers();
+    const storage = new MemoryStorage();
+    const state = { ...newGameState(1), coins: 77 };
+    const controller = createAutosaveController({
+      storage,
+      bus: createBus(),
+      getState: () => state,
+      delayMs: 300,
+    });
+
+    controller.setPaused(true);
+    controller.schedule({
+      action: { type: 'TILL', plot: 0 },
+      state,
+      immediate: false,
+    });
+    vi.advanceTimersByTime(300);
+    expect(storage.getItem(SAVE_KEY)).toBeNull();
+
+    controller.schedule({
+      action: { type: 'BUY_SEED', cropId: 'radish', qty: 1 },
+      state,
+      immediate: true,
+    });
+    expect(storage.getItem(SAVE_KEY)).toBeNull();
+
+    expect(controller.saveNow(state)).toEqual({ ok: true });
+    expect(JSON.parse(storage.getItem(SAVE_KEY) ?? '{}').coins).toBe(77);
+
+    const resetState = { ...newGameState(2), coins: 80 };
+    controller.schedule({
+      action: { type: 'RESET_SAVE', now: 2 },
+      state: resetState,
+      immediate: true,
+    });
+    expect(JSON.parse(storage.getItem(SAVE_KEY) ?? '{}').createdAt).toBe(2);
+  });
+
   it('publishes one save failure warning while continuing to retry', () => {
     const bus = createBus();
     const failures: GameEvent[] = [];
@@ -145,11 +184,27 @@ describe('persistence wiring', () => {
       soundOn: '开',
       soundOff: '关',
       reset: '重置存档',
+      saveManagement: '存档管理',
+      saveNow: '立即存档',
+      autosave: '自动存档',
       resetConfirm: '将删除全部进度，无法恢复',
       confirmReset: '确认重置',
       cancelReset: '取消',
       storageNote: '进度保存在当前浏览器和设备上',
       version: 'v1.1',
+    });
+  });
+
+  it('builds save management view models from state and autosave status', () => {
+    expect(getSaveManagementViewModel(newGameState(1), false)).toMatchObject({
+      versionLine: '存档版本 v2',
+      autosaveStatus: '开',
+      autosaveToggle: '暂停自动存档',
+    });
+    expect(getSaveManagementViewModel(newGameState(1), true)).toMatchObject({
+      versionLine: '存档版本 v2',
+      autosaveStatus: '已暂停',
+      autosaveToggle: '恢复自动存档',
     });
   });
 });

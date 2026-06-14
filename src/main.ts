@@ -12,14 +12,15 @@ import { palette } from './game/palette';
 import { hasInvalidStoredSave, load } from './state/save';
 import type { GameState } from './state/types';
 import type { Action } from './systems/rootReducer';
-import { mountHud } from './ui/hud';
+import { mountGuidance } from './ui/guidance';
+import { mountHud, type HudPanelId } from './ui/hud';
 import { createModalManager } from './ui/modalManager';
 import { mountUiEffects } from './ui/effects';
 import { mountFishingModal } from './ui/modals/fishing';
 import { mountHouseModal } from './ui/modals/house';
 import { openInventoryModal } from './ui/modals/inventory';
 import { openSettingsModal } from './ui/modals/settings';
-import { openShopModal } from './ui/modals/shop';
+import { openShopModal, type ShopTab } from './ui/modals/shop';
 import { openTasksModal } from './ui/modals/tasks';
 import { mountAudioFeedback } from './ui/audio';
 import { mountPlotPopover } from './ui/popover';
@@ -53,7 +54,11 @@ const dispatch = createDispatcher({
 });
 
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden' && !hasInvalidStoredSave(window.localStorage)) {
+  if (
+    document.visibilityState === 'hidden' &&
+    !autosaveController.isPaused() &&
+    !hasInvalidStoredSave(window.localStorage)
+  ) {
     autosaveController.saveNow();
   }
 });
@@ -85,7 +90,8 @@ if (uiRoot) {
     toastApi.show(t('save.fail'));
   }
   const modalManager = createModalManager(uiRoot);
-  const openShop = () => openShopModal({ store, modalManager, dispatch });
+  const openShop = (initialTab: ShopTab = 'buy') =>
+    openShopModal({ store, modalManager, dispatch, initialTab });
   let closePopovers: () => void = () => undefined;
   const transition = mountDayTransition(uiRoot, {
     store,
@@ -95,15 +101,15 @@ if (uiRoot) {
       closePopovers();
     },
   });
-  const popover = mountPlotPopover(uiRoot, store, dispatch, () => transition.isLocked(), openShop);
+  const popover = mountPlotPopover(uiRoot, store, dispatch, () => transition.isLocked(), () => openShop('buy'));
   closePopovers = popover.close;
-  mountHud(uiRoot, store, (panel) => {
+  const openHudPanel = (panel: HudPanelId) => {
     if (transition.isLocked()) {
       return;
     }
     closePopovers();
     if (panel === 'shop') {
-      openShop();
+      openShop('buy');
     }
     if (panel === 'inventory') {
       openInventoryModal({ store, modalManager });
@@ -112,11 +118,33 @@ if (uiRoot) {
       openTasksModal({ store, modalManager });
     }
     if (panel === 'settings') {
-      openSettingsModal({ store, modalManager, dispatch });
+      openSettingsModal({
+        store,
+        modalManager,
+        dispatch,
+        saveControls: {
+          isAutosavePaused: autosaveController.isPaused,
+          setAutosavePaused: autosaveController.setPaused,
+          saveNow: () => autosaveController.saveNow(store.getState()),
+        },
+      });
     }
+  };
+  mountHud(uiRoot, store, openHudPanel);
+  const houseModal = mountHouseModal({ store, modalManager, transition, closePopovers });
+  const fishingModal = mountFishingModal({ store, modalManager, dispatch, rng, transition, closePopovers });
+  mountGuidance(uiRoot, {
+    store,
+    dispatch,
+    modalManager,
+    openShop,
+    openHouse: houseModal.open,
+    openTasks: () => openTasksModal({ store, modalManager }),
+    openFishing: fishingModal.open,
+    openInventory: () => openInventoryModal({ store, modalManager }),
+    closePopovers,
+    isLocked: () => transition.isLocked(),
   });
-  mountHouseModal({ store, modalManager, transition, closePopovers });
-  mountFishingModal({ store, modalManager, dispatch, rng, transition, closePopovers });
 }
 
 if (import.meta.env.DEV) {

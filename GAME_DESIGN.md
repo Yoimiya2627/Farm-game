@@ -1,6 +1,6 @@
 # Single-Player Farm Game — Design Specification
 
-- Version: **1.1** (review + completion pass of the previous draft)
+- Version: **1.1.5** (v1.1 implementation baseline plus v1.1.5 guidance design target)
 - Status: **Source of truth.** If this document and the code disagree, this document wins. Any rule change must be written here *before* it is implemented.
 - Audience: the project owner and an autonomous coding agent (Codex / GPT‑5.5 class).
 - Game UI language: **Simplified Chinese.** All user-facing strings live in `src/data/strings.ts` (see §7.8). Code, comments, and docs stay in English.
@@ -28,6 +28,7 @@ The v1.0 draft had the right intent and architecture but was **not implementable
 | 13 | House panel said "locked future upgrade slots" without count/wording. | Exactly two locked slots with fixed copy (§6.8). |
 | 14 | No scene composition guidance ("house, pond, paths, fence, grass, trees, sky or distant land") → layout would be improvised. | Deterministic 1280×720 coordinate map (§5). "Sky or distant land" resolved as a treeline band, not a sky horizon. |
 | 15 | v1 shipped as a playable loop but feedback and release hygiene were still thin. Audio was listed as stretch, and `settings.sound` existed without a UI control. | v1.1 is a polish and feedback pass: audio is in scope (§14), settings includes a sound toggle (§7.6), event feedback rules are explicit (§7.5, §9), and maintenance docs are part of acceptance (§15.4). |
+| 16 | The core loop works but new players can lose direction after day two. The first-session teaching was too implicit and did not provide a current objective, CTA, or short first-week path. | v1.1.5 adds a hybrid guidance spec: a short first-entry welcome panel, a single current-goal bar, CTA navigation, Phaser scene highlights, first-day flow, day-two growth hints, and SaveV2 guidance fields. |
 
 Everything from the v1.0 draft that was already decided is **kept**, notably: harvest returns a plot to *tilled* (replant without re-tilling); unwatered crops simply don't grow that night; landscape-first with the draft's device matrix; Phaser renders the world, DOM/CSS renders all UI; rules live outside Phaser scenes; localStorage saves; invalid actions are hidden/disabled rather than rejected.
 
@@ -233,8 +234,11 @@ All five are visible and tracked in parallel from the start. Rewards are granted
 - Avoid noisy duplicate toasts for every routine farming action. Tilling, planting, watering, harvesting, and sleeping rely primarily on visual feedback and audio (§9, §14); toasts are reserved for errors, rewards, transactions, and save/reset status.
 
 ### 7.6 Settings
-- Rows: `音效` toggle, `重置存档`（two-step: button → confirm dialog `将删除全部进度，无法恢复` with `确认重置`/`取消`）; static note `进度保存在当前浏览器和设备上`（kept from draft）; version line `v1.1`.
+- Rows: `音效` toggle, `存档管理` section, static note `进度保存在当前浏览器和设备上`（kept from draft）, and version line `v1.1`.
 - The sound toggle reads/writes `settings.sound`, autosaves the setting, and never requires a page refresh.
+- `存档管理` shows the save-shape version, current autosave status, `立即存档`, a runtime-only `暂停自动存档`/`恢复自动存档` toggle, and `重置存档`.
+- Pausing autosave is not persisted and only affects the current page session. Manual `立即存档` and `重置存档` still write through while autosave is paused.
+- `重置存档` remains two-step: button → confirm dialog `将删除全部进度，无法恢复` with `确认重置`/`取消`.
 
 ### 7.7 Touch & input rules
 - Every interactive DOM element ≥ **44×44** css px; primary actions and HUD icons **48×48**. Plot tap targets are the full cell. No hover-only affordances anywhere; hover may only *add* polish (e.g., cursor pointer, slight brighten).
@@ -251,6 +255,10 @@ Copy rules: sentence-style, active voice, an action keeps the same name through 
 | action.sleep | 睡觉，进入下一天 |
 | settings.sound | 音效 |
 | settings.soundOn / soundOff | 开 / 关 |
+| settings.saveManagement | 存档管理 |
+| settings.saveNow / saveNowDone | 立即存档 / 已保存 |
+| settings.autosave | 自动存档 |
+| settings.pauseAutosave / resumeAutosave | 暂停自动存档 / 恢复自动存档 |
 | plot.watered | 今天已浇水，睡觉后生长 |
 | plot.unlock | 解锁 ¥{price} |
 | plot.buySeeds | 去商店买种子 |
@@ -398,9 +406,35 @@ interface SaveV1 {
 }
 ```
 
+v1.1.5 introduces this planned save-shape change. The storage key remains **`farm_game_save_v1`**; the `version` field inside the JSON governs migration.
+
+```ts
+type GuidanceMomentId =
+  | 'day2.wateredGrowth'
+  | 'day2.unwateredNoGrowth'
+  | 'firstHarvestReady'
+  | 'firstSaleReady'
+  | 'firstFishingSuggestion'
+  | 'firstNoSeedsBuySeeds';
+
+interface SaveV2 extends Omit<SaveV1, 'version'> {
+  version: 2;
+  guidance: {
+    welcomeSeen: boolean;
+    seenMoments: Partial<Record<GuidanceMomentId, boolean>>;
+  };
+}
+```
+
+- `guidance.welcomeSeen` is saved so the first-entry welcome panel appears once per save.
+- `guidance.seenMoments` is saved so contextual guidance moments do not repeat noisily.
+- The current objective id is **not saved**. It is computed from `GameState` by a pure guidance selector.
+- Migration from `SaveV1` to `SaveV2`: add `guidance.seenMoments: {}` and set `guidance.welcomeSeen` from progress. A completely untouched day-one save migrates with `welcomeSeen:false`; saves with existing progress, such as day > 1, changed plots, changed inventory, task progress, stats, coins, or energy, migrate with `welcomeSeen:true` so returning players are not interrupted by first-entry onboarding.
+- Unknown future versions, invalid shapes, and unparseable JSON still follow the corrupt-save backup path.
+
 - Crop/fish/seed/task **definitions** live only in `src/data/` config, never in the save (kept from draft).
 - Autosave: debounced **300 ms** after any committed action; **immediate** (no debounce) on SLEEP, UNLOCK_PLOT, BUY/SELL, SET_SOUND, RESET, and on `visibilitychange → hidden`.
-- Load on boot: missing key → new game. Parse/validate failure or `version` ≠ 1 → copy raw value to `farm_game_save_backup`, start a new game, toast `save.corrupt` (kept from draft: clear recovery path, never a dead end).
+- Load on boot: missing key → new game. Valid older versions migrate forward through pure migration functions. Parse/validate failure, unknown future versions, or migration failure → copy raw value to `farm_game_save_backup`, start a new game, toast `save.corrupt` (kept from draft: clear recovery path, never a dead end).
 - `localStorage` throwing (quota/private mode): keep playing in memory, toast `save.fail` **once**, retry silently on later saves (kept from draft: save failures never break the session).
 - Migration policy: any future schema change bumps `version` and adds a pure `migrateVnToVn+1` function; never silently reinterpret old data (see ITERATION_PLAYBOOK §6).
 
@@ -444,6 +478,113 @@ Event-to-sound mapping:
 | `TASK_COMPLETED` | short reward flourish |
 | `TASKS_ALL_DONE` | longer reward flourish |
 | `GAME_RESET` | neutral reset tap |
+
+---
+
+## 14.5 Guidance & goal navigation (v1.1.5)
+
+v1.1.5 goal: **the player should always know the next useful thing to do**. The guidance layer is a hybrid: day one gets a small Harvest-Moon-style welcome and farm atmosphere; after that, QQ-Farm-style objective navigation keeps the player moving. It does not add long story, complex NPCs, free character movement, networking, accounts, servers, or databases.
+
+### 14.5.1 First-entry welcome
+
+- New saves show one welcome panel on first entry.
+- Copy is short, warm, and farm-focused. It introduces the player as the new farmer and points them toward planting the first crop.
+- Primary button: `开始经营农场`.
+- Closing the panel sets `guidance.welcomeSeen = true` and autosaves. The panel must not repeat for that save.
+- All welcome copy lives in `src/data/strings.ts`; no inline Chinese strings in UI code.
+- Existing saves migrating to SaveV2 only show the welcome if they are still a completely untouched day-one starter save. Saves with existing progress migrate to `welcomeSeen:true` so the welcome panel stays limited to actual new-start onboarding.
+
+### 14.5.2 Current goal bar
+
+- DOM/CSS renders a persistent current-goal bar. Phaser does not render this UI.
+- The bar shows:
+  - label `当前目标`
+  - title
+  - short description
+  - progress text, such as `0/2`
+  - one CTA button
+- Only one goal is shown at a time.
+- The bar must not cover the crop grid. On mobile landscape it becomes compact: single-line label/title when possible, shorter description, and a 44-48 px CTA target.
+- The goal itself and the CTA button both perform the CTA. The CTA **only navigates or highlights**; it never performs farming, buying, selling, fishing, sleeping, harvesting, or task completion for the player.
+
+### 14.5.3 CTA types
+
+The guidance selector returns a CTA from this exact set:
+
+| Type | Behavior |
+|---|---|
+| `focusPlot` | Highlight one or more relevant plots, such as empty plots to till, tilled plots to plant, planted plots to water, or mature plots to harvest. |
+| `openShopBuy` | Open the shop on the buy tab. Used when the player needs seeds. |
+| `openShopSell` | Open the shop on the sell tab. Used when the player has sellable crops or fish. |
+| `openHouse` | Open the house panel so the player can choose to sleep. |
+| `openTasks` | Open the starter/newbie task panel. |
+| `openFishing` | Open the fishing panel from the pond. |
+| `openInventory` | Open the inventory panel. |
+| `highlightSceneObject` | Highlight a farm scene object such as the house or pond. |
+| `highlightHudButton` | Highlight a DOM HUD button such as shop, tasks, inventory, or settings. |
+
+### 14.5.4 Scene and HUD highlighting
+
+- Phaser may render scene highlights only. It never decides goal priority, completion, or rules.
+- DOM may render HUD-button highlights only. It never mutates goal state directly.
+- The guidance system owns the selected CTA and target ids as pure data.
+- Only one highlight may exist at a time. Starting a new highlight clears the previous one.
+- Clear scene or HUD highlights when:
+  - the target goal is completed
+  - the player taps/clicks the highlighted object
+  - the related panel closes
+  - the current goal changes
+  - the welcome panel closes and the first real goal is selected
+- Respect `prefers-reduced-motion`: use a static outline or glow instead of pulsing/bobbing animation.
+
+### 14.5.5 First-day flow
+
+The day-one target chain is:
+
+1. Welcome panel.
+2. Till two plots.
+3. Plant radish seeds.
+4. Water the planted plots.
+5. Go to the small house and sleep.
+
+This is guidance, not a forced tutorial. Other valid actions remain available. The UI should suggest the next step without locking the player into it.
+
+### 14.5.6 Day-two growth moments
+
+- If the player watered crops before sleeping, the day-two guidance explains that crops have grown but are not mature yet.
+- If the player did not water crops before sleeping, the day-two guidance explains that crops do not wither, but they also do not grow without water.
+- These are contextual moments, not permanent objectives. Save `seenMoments` so each moment is shown at most once per save.
+
+### 14.5.7 Ongoing objective rules
+
+- Mature crops take priority and guide the player to harvest.
+- If the player has sellable crops or fish, guide them to the shop sell tab.
+- If there is no urgent farm work and the player has enough energy, guide them to fishing as an optional income activity.
+- If the player has tilled plots but no seeds, guide them to buy seeds.
+- Starter tasks remain visible and useful, but the current-goal bar should avoid showing task-panel navigation when a more concrete farm action is available.
+
+### 14.5.8 Goal selection priority
+
+The current goal is computed by a pure selector from `GameState`; the current goal id is not stored in the save. Priority order:
+
+1. welcome not seen
+2. mature crops
+3. sellable items
+4. day-one tilling
+5. day-one planting
+6. day-one watering
+7. day-one sleeping
+8. day-two growth moment
+9. buy seeds
+10. fishing
+11. starter tasks
+12. free play
+
+Only `guidance.welcomeSeen` and `guidance.seenMoments` persist in SaveV2 (§11). All other current-goal state derives from the saveable gameplay state.
+
+### 14.5.9 v1.1.5 non-goals
+
+v1.1.5 does **not** add new crops, new fish, an order board, mailbox, expansion, location switching, NPCs, free walking, networking, accounts, servers, or databases. Orders/mailbox belongs to v1.2, expansion belongs to v1.3, and location navigation belongs to v1.4.
 
 ---
 

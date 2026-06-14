@@ -6,6 +6,41 @@ This file records completed work only. Planned work belongs in `ROADMAP.md` and 
 
 ## Unreleased
 
+### v1.1.5 - New Player Guidance
+
+Status: implemented and verified.
+
+Added:
+
+- Added SaveV2 guidance state with `welcomeSeen` and `seenMoments`, migrated from SaveV1 through the existing `farm_game_save_v1` key.
+- Added a first-entry welcome modal that persists after closing.
+- Added a current objective bar with progress and CTA navigation.
+- Added pure guidance objective selection for welcome, day-one flow, day-two growth prompts, harvest, selling, seed buying, fishing, starter tasks, and free play.
+- Added CTA routing for shop buy/sell, house, tasks, fishing, inventory, plot focus, HUD button highlight, and scene-object highlight support.
+- Added Phaser render-only highlights for plots, house, and pond.
+- Added a settings save-management area with save version, autosave status, manual save, runtime-only autosave pause/resume, and reset access.
+- Added automated tests for guidance defaults, migration, objective priority, day-one/day-two guidance, harvest/sell/buy/fish prompts, responsive placement, and scene highlight wiring.
+
+Fixed:
+
+- Fixed modal close reentrancy so `onClose` handlers can safely open another modal without recursive close calls or lost handlers.
+- Fixed day-two guidance so watering one crop after the growth prompt does not prematurely jump away while another crop still needs water.
+- Fixed SaveV1 migration so returning saves with existing progress, such as day-three saves, do not show the first-entry welcome panel.
+- Fixed reset-to-new-farm guidance so the welcome panel can appear after the settings reset modal closes.
+- Fixed modal body sizing so short landscape viewports scroll modal content inside the panel instead of letting it overflow.
+
+Verified:
+
+- `npm test`
+- `npm run build`
+- `npm run check:layers`
+- Browser playtest for fresh-save onboarding, day-one flow, day-two growth prompt, harvest/sell/fishing prompts, CTA routing, highlight rendering, save persistence, and desktop/mobile-landscape target-bar placement.
+- Browser smoke for settings save management: pause/resume autosave, immediate save feedback, reset confirmation, reset welcome behavior, and phone-landscape modal sizing.
+
+### Documentation
+
+- Added planning/spec entries for v1.1.5 guidance roadmap.
+
 ### v1.1 - Polish & Feedback
 
 Status: in progress.

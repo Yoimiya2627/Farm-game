@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 const mainSource = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+const farmSceneSource = readFileSync(new URL('../src/game/FarmScene.ts', import.meta.url), 'utf8');
 
 describe('farm scene registration', () => {
   it('provides a scene class factory for Phaser production boot', () => {
@@ -12,5 +13,11 @@ describe('farm scene registration', () => {
   it('uses the Canvas renderer to avoid WebGL black-screen fallback failures', () => {
     expect(mainSource).toContain('type: Phaser.CANVAS');
     expect(mainSource).not.toContain('type: Phaser.AUTO');
+  });
+
+  it('listens for render-only guidance highlight events in the Phaser scene', () => {
+    expect(farmSceneSource).toContain('farm:guidance-highlight');
+    expect(farmSceneSource).toContain('clearGuidanceHighlight');
+    expect(farmSceneSource).not.toContain('selectCurrentObjective');
   });
 });

@@ -3,14 +3,16 @@
 - Project: Single-Player Farm Game
 - Working directory: `E:\e-qq-game-studio-plugin-game\.worktrees\implement-farm-game`
 - Branch/worktree: `implement-farm-game`
-- Last updated: 2026-06-14 15:59 +08:00
+- Last updated: 2026-06-14 20:08 +08:00
 - Status owner: Codex-maintained project dashboard
 
 ## Current Position
 
-The project has a playable version-one vertical slice of a single-player browser farm game.
+The project has a playable version-one vertical slice of a single-player browser farm game with v1.1.5 new-player guidance implemented.
 
 It is closer to a polished QQ Farm-style grid game with light farm-life elements than to a full Story of Seasons / Harvest Moon-style life sim. The current strength is the deterministic local farming loop. The next design challenge is adding longer-term goals, stronger feedback, and more life-sim progression without breaking the existing architecture.
+
+Current target sequence: review v1.1.5 guidance in the browser, finish any remaining v1.1 physical audio check if needed, then start v1.2 first-week demo content after user confirmation.
 
 ## Current Stack
 
@@ -59,6 +61,11 @@ No networking, accounts, remote database, multiplayer, or server persistence are
 - Local save/load.
 - Reset-save flow.
 - Landscape-first responsive layout with portrait fallback behavior.
+- First-entry welcome panel persisted through `guidance.welcomeSeen`.
+- Current objective bar with one active goal, progress text, and CTA navigation.
+- CTA routing to shop buy/sell, house, tasks, fishing, inventory, plot focus, HUD button highlight, and scene-object highlight support.
+- Phaser render-only guidance highlights for plots, house, and pond.
+- SaveV2 guidance migration through the existing `farm_game_save_v1` storage key.
 
 ## Recent Fixes In Current Worktree
 
@@ -85,9 +92,22 @@ These v1.1 foundation changes were committed and pushed in `1fc6769`:
 - Device-matrix screenshots captured under `docs/screens/v11/`.
 - Short-landscape fishing modal clipping was found and fixed.
 
+Current v1.1.5 implementation pass:
+
+- Added SaveV2 guidance state and pure v1-to-v2 migration.
+- Added `src/data/guidance.ts` and `src/systems/guidance.ts`.
+- Added welcome modal, current objective bar, CTA navigation, and responsive guidance styling.
+- Added render-only Phaser guidance highlights for plots, house, and pond.
+- Added tests for migration, guidance defaults, objective priority, day-one flow, day-two growth prompts, harvest/sell/buy/fish guidance, CSS placement, and scene highlight wiring.
+- Browser playtest verified the fresh-save day-one flow, day-two growth prompt, mature harvest prompt, sell prompt, fishing prompt, CTA panel routing, scene highlights, save persistence, and desktop/mobile-landscape objective bar placement.
+- Follow-up regression fixed modal close reentrancy and day-two watering guidance continuation.
+- Follow-up migration regression changed existing-progress SaveV1 saves so they do not show first-entry welcome onboarding after migration.
+- Added a settings save-management area with save version, autosave status, immediate save, runtime-only autosave pause/resume, and reset access.
+- Follow-up settings regression fixed reset-to-new-farm welcome behavior and modal body scrolling in short landscape viewports.
+
 ## Current Git Working Tree
 
-As of 2026-06-14 15:59 +08:00, the worktree is clean after pushing `1fc6769` to `origin/implement-farm-game`.
+As of 2026-06-14 20:43 +08:00, this worktree contains the v1.1.5 guidance implementation, follow-up guidance/migration/settings bug fixes, save-management UI, and documentation updates. The changes are not yet committed.
 
 ## Latest Verification
 
@@ -126,35 +146,83 @@ Latest v1.1 full machine verification on 2026-06-14 15:57 +08:00:
 - `npm run check:layers` passed.
 - `docs/screens/v11/` contains 36 PNG screenshots.
 
+Latest v1.1.5 guidance verification on 2026-06-14 17:13 +08:00:
+
+- `npm test` passed.
+  - Test files: 16 passed.
+  - Tests: 76 passed.
+- `npm run build` passed.
+  - Vite emitted a large chunk warning for the Phaser bundle. This is non-fatal and currently accepted.
+- `npm run check:layers` passed.
+- Browser playtest at `http://127.0.0.1:5174/` passed:
+  - fresh save: welcome -> till two plots -> plant radish -> water -> sleep;
+  - day two growth prompt displayed and continued into watering;
+  - mature crops prompted harvest;
+  - harvested crops prompted shop selling;
+  - after selling and clearing urgent farm work, fishing prompt opened fishing;
+  - CTA opened shop buy, shop sell, house, tasks, fishing, and inventory;
+  - plot, house, and pond highlights changed canvas pixels as expected;
+  - objective bar stayed above the farm grid on 1366x768 and 852x393 landscape;
+  - welcome did not reappear after reload once `welcomeSeen` was saved.
+
+Latest v1.1.5 click regression verification on 2026-06-14 18:55 +08:00:
+
+- Dev browser regression at `http://127.0.0.1:5174/` matched the reported Day3 welcome screenshot state and verified coordinate-clicking `开始经营农场` closes the modal and persists `welcomeSeen:true`.
+- Production preview regression at `http://127.0.0.1:4178/` verified fresh-save welcome click, objective bar display, and save persistence.
+- Day2 regression verified the growth/watering objective remains active after watering the first crop while another crop still needs water.
+- HUD panel smoke opened and closed tasks, inventory, shop, and settings with no console errors.
+
+Latest v1.1.5 migration welcome-policy verification on 2026-06-14 20:08 +08:00:
+
+- Dev browser regression at `http://127.0.0.1:5174/` loaded a synthetic SaveV1 day-three save and verified no first-entry welcome modal appears after migration.
+- The same pass loaded a completely untouched SaveV1 day-one starter save and verified the welcome modal still appears.
+- Browser console/page error log was empty.
+
+Latest v1.1.5 save-management verification on 2026-06-14 20:43 +08:00:
+
+- `npm test` passed.
+  - Test files: 17 passed.
+  - Tests: 83 passed.
+- `npm run build` passed.
+  - Vite emitted the existing large chunk warning for the Phaser bundle. This is non-fatal and currently accepted.
+- `npm run check:layers` passed.
+- Browser smoke at `http://127.0.0.1:5174/` verified the settings save-management section, immediate save feedback, autosave pause/resume, runtime-only pause reset after reload, reset confirmation, reset welcome behavior, and phone-landscape modal sizing.
+
 ## Known Gaps
 
 - Actual audible speaker output still needs a physical or interactive browser check; headless automation verified wiring and settings persistence only.
 - The project has not yet been elevated into a full farm-life simulation with NPCs, orders, decorations, seasons, festivals, character progression, or deeper house upgrades.
 - Current v1 content is enough for a short loop, not a long-session retention loop.
 
+Largest current experience gaps:
+
+- No first-week goal chain beyond starter guidance and starter tasks.
+- No second chapter of tasks, daily suggestions, or simple order board/mailbox.
+- No farm expansion feeling beyond the existing locked plots.
+- No location navigation to town, lake, forest, or order board views.
+
 ## Recommended Immediate Next Step
 
-Continue v1.1 polish and feedback:
+1. Let the user review v1.1.5 guidance in the browser.
+2. If accepted, start v1.2 first-week playable demo planning and implementation.
+3. Keep the physical/interactive audio-listening check as a small v1.1 polish follow-up if needed.
 
-1. Continue broader v1.1 feedback polish or perform a physical audio-listening check.
-2. Keep B-006/B-007 open until the feedback pass and audible sound check are complete.
-
-Do not start v1.2 content expansion until v1.1 polish, QA, and release hygiene are complete.
+Do not start v1.2 content until the user confirms the v1.1.5 guidance behavior.
 
 ## Suggested Next Gameplay Direction
 
-Recommended active gameplay iteration: v1.1 polish and feedback pass.
+Recommended active gameplay iteration after v1.1.5 review: v1.2 first-week demo.
 
 Primary goal:
 
-- Make the current vertical slice feel clearer, juicier, and more game-like before adding large new systems.
+- Make the current vertical slice sustain 5-7 in-game days and 20-30 minutes of directed play without feeling empty.
 
 Candidate themes:
 
-- Better action feedback for planting, watering, harvesting, selling, and fishing.
-- Lightweight sound effects.
-- Stronger first-session guidance.
-- More reliable mobile landscape UX.
-- Additional playtest pass on desktop, iPhone 14 Pro landscape, Huawei Mate60-class landscape, and portrait fallback.
+- Second chapter tasks.
+- Daily suggestions.
+- Simple order board/mailbox.
+- A few new crops and fish.
+- Tighter Day1-Day7 rhythm.
 
-After v1.1 is stable, the project can move into v1.2 content expansion.
+After v1.2 is stable, the project can move into v1.3 farm expansion and medium-term growth.

@@ -1,4 +1,5 @@
 .worktrees/
+.codex-run/
 node_modules/
 dist/
 coverage/

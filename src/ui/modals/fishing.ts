@@ -36,6 +36,10 @@ export interface FishingModalOptions {
   closePopovers: () => void;
 }
 
+export interface FishingModalController {
+  open(): void;
+}
+
 export function getFishingViewModel(
   state: GameState,
   phase: FishingPhaseState,
@@ -87,7 +91,7 @@ export function mountFishingModal({
   rng,
   transition,
   closePopovers,
-}: FishingModalOptions): void {
+}: FishingModalOptions): FishingModalController {
   window.addEventListener('farm:scene-tap', (event) => {
     if (transition.isLocked()) {
       return;
@@ -99,6 +103,10 @@ export function mountFishingModal({
       openFishingModal({ store, modalManager, dispatch, rng });
     }
   });
+
+  return {
+    open: () => openFishingModal({ store, modalManager, dispatch, rng }),
+  };
 }
 
 function openFishingModal({

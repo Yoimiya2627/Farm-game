@@ -1,5 +1,6 @@
 import type { CropId } from '../data/crops';
 import type { FishId } from '../data/fish';
+import type { GuidanceMomentId } from '../data/guidance';
 import type { ItemId } from '../data/items';
 import type { TaskId } from '../data/tasks';
 
@@ -26,8 +27,13 @@ export interface GameStats {
   fishCaught: Partial<Record<FishId, number>>;
 }
 
+export interface GuidanceState {
+  welcomeSeen: boolean;
+  seenMoments: Partial<Record<GuidanceMomentId, boolean>>;
+}
+
 export interface GameState {
-  version: 1;
+  version: 2;
   day: number;
   coins: number;
   energy: number;
@@ -36,6 +42,7 @@ export interface GameState {
   tasks: Record<TaskId, TaskProgress>;
   houseLevel: 1;
   stats: GameStats;
+  guidance: GuidanceState;
   settings: {
     sound: boolean;
   };

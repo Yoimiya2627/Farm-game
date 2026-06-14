@@ -1,7 +1,7 @@
 # Backlog
 
 - Project: Single-Player Farm Game
-- Last updated: 2026-06-14 15:50 +08:00
+- Last updated: 2026-06-14 17:13 +08:00
 - Process reference: `ITERATION_PLAYBOOK.md`
 
 ## How To Use This File
@@ -51,6 +51,42 @@ Proposed fix: Implement small WebAudio-generated blips for plant, water, harvest
 
 Status: in-progress
 
+### B-014 - P1 - first-week demo
+
+What: Build a 5-7 day first-week demo arc that can support 20-30 minutes of directed play.
+
+Where: `ROADMAP.md` v1.2; future `GAME_DESIGN.md` v1.2 sections for tasks, daily suggestions, orders/mailbox, crops, fish, strings, and save impacts.
+
+Evidence: v1 currently supports a short complete loop but not a longer demo with enough daily goals.
+
+Proposed fix: Add a second task chapter, daily suggestions, a simple order board/mailbox, a few new crops and fish, and a Day1-Day7 rhythm after v1.1.5 guidance lands.
+
+Status: open
+
+### B-015 - P2 - farm expansion
+
+What: Add farm expansion and growth systems for medium-term progression.
+
+Where: `ROADMAP.md` v1.3; future `GAME_DESIGN.md` sections for expanded land, house upgrades, orchard/building areas, and save migration.
+
+Evidence: The current farm has a fixed starter grid and no medium-term ownership goal beyond locked plots.
+
+Proposed fix: Design and implement more plots, a small荒地区/wild area, orchard area, building zone, house upgrades, and medium-term coin goals. Any save-shape change must include migration.
+
+Status: open
+
+### B-016 - P2 - location navigation
+
+What: Add lightweight location navigation without free walking.
+
+Where: `ROADMAP.md` v1.4; future `GAME_DESIGN.md` sections for town, lake, forest, order board, navigation UI, and panel routing.
+
+Evidence: The farm currently feels self-contained and lacks a sense of nearby places.
+
+Proposed fix: Add clickable locations such as town, lake, forest, and order board that switch to simple place views or open function panels. Do not add free walking, pathfinding, or complex NPC schedules.
+
+Status: open
+
 ### B-009 - P2 - long-session content
 
 What: Add more mid-game content after v1.1 polish is stable.
@@ -88,6 +124,30 @@ Proposed fix: Use a lightweight order board as a bridge system: deliver crops/fi
 Status: open
 
 ## Done Items
+
+### B-019 - P1 - settings save management
+
+What: Add a settings save-management area so players can see save status, save manually, pause autosave for the current session, and still reset the game from one clear place.
+
+Where: `src/ui/modals/settings.ts`; `src/core/autosave.ts`; `src/data/strings.ts`; `src/ui/styles/global.css`; `tests/persistence.test.ts`; `tests/responsive.test.ts`.
+
+Evidence: Players asked for a reset-game switch and a save switch after seeing guidance/save behavior on a returning save. The existing settings panel only exposed sound and reset, so save behavior was not discoverable.
+
+Resolution: Implemented `存档管理` with save version, autosave status, `立即存档`, runtime-only `暂停自动存档`/`恢复自动存档`, and reset access. Verified with unit tests and browser smoke, including reset welcome behavior and phone-landscape modal sizing.
+
+Status: done
+
+### B-013 - P1 - v1.1.5 guidance
+
+What: Add new-player guidance and current-goal navigation so players always know the next useful action.
+
+Where: `GAME_DESIGN.md` section 14.5; `src/systems/guidance.ts`; `src/data/guidance.ts`; `src/data/strings.ts`; `src/state/save.ts`; DOM guidance UI; Phaser scene highlight rendering.
+
+Evidence: The core loop worked, but the experience did not feel like a complete demo. After day two, players could lose direction because there was no welcome, current objective, CTA, or contextual guidance.
+
+Resolution: Implemented the v1.1.5 hybrid guidance spec: welcome panel, current-goal bar, CTA navigation, scene/HUD highlights, day-one flow, day-two growth moments, SaveV2 guidance migration, and pure goal selection priority. Verified with automated tests, build, layer check, and browser playtest.
+
+Status: done
 
 ### B-004 - P1 - release hygiene
 
@@ -149,7 +209,7 @@ Resolution: Added `ROADMAP.md` covering v1.1, v1.2, v1.3, and v2.0. v1.1 is defi
 
 Status: done
 
-### B-013 - P1 - shop navigation
+### B-017 - P1 - shop navigation
 
 What: No-seed plot action should open the shop.
 
@@ -161,7 +221,7 @@ Resolution: The no-seed tilled plot action now calls the shop opener.
 
 Status: done
 
-### B-014 - P1 - shop feedback
+### B-018 - P1 - shop feedback
 
 What: Buying and selling should show transaction amount feedback.
 

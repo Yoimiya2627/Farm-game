@@ -75,3 +75,121 @@ Use this file for manual QA and feel notes. Automated test results belong in `PR
 - Follow-up backlog items:
   - `B-006` - Continue broader feedback polish.
   - `B-007` - Confirm actual audible output on a physical or interactive browser session.
+
+## 2026-06-14 17:13 - v1.1.5 guidance browser playtest
+
+- Tester: Codex
+- Build target: Vite dev server at `http://127.0.0.1:5174/`
+- Viewport/device:
+  - desktop 1366x768
+  - phone landscape class 852x393
+- Save state: fresh localStorage save for the main run; same-context reload check for welcome persistence
+- Scenario:
+  - Fresh save first day: welcome -> start -> till two plots -> plant radish -> water -> objective CTA opens house -> sleep.
+  - Day two: verify growth prompt, water both crops, sleep again.
+  - Day three: verify mature-crop prompt, harvest both crops, verify sell prompt, sell crops in shop.
+  - Clear urgent farm work by planting and watering remaining seeds, then verify fishing prompt.
+  - Verify CTA panel routing for shop buy, shop sell, house, tasks, fishing, and inventory.
+  - Verify plot, house, and pond highlights by canvas pixel change.
+  - Verify objective bar placement on desktop and phone landscape.
+  - Verify welcome does not reappear after reload once `welcomeSeen` is saved.
+- Result: Passed. Browser console/page error log was empty.
+- Bugs found: none in this pass.
+- UX notes:
+  - Fresh-save flow naturally reached `先整理两块田`, `播下萝卜种子`, `给萝卜浇水`, `回小木屋睡觉`, and the day-two growth prompt.
+  - Objective bar stayed above the farm grid: desktop bottom 141 vs grid top 256; phone landscape bottom 106 vs grid top 131.
+  - Highlight pixel checks changed as expected: plot diff 172, house diff 172, pond diff 31.
+  - Saved data remained version 2 with `guidance.welcomeSeen: true` and no `currentObjectiveId`.
+- Screenshots: none archived; this pass used DOM assertions and canvas pixel checks.
+- Follow-up backlog items:
+  - `B-014` - Start first-week demo content after user review.
+  - `B-007` - Physical or interactive audio-listening confirmation remains optional polish follow-up.
+
+## 2026-06-14 18:55 - v1.1.5 guidance click regression
+
+- Tester: Codex
+- Build target:
+  - Vite dev server at `http://127.0.0.1:5174/`
+  - Vite production preview at `http://127.0.0.1:4178/`
+- Viewport/device:
+  - desktop screenshot class 1920x869
+  - phone landscape class 852x393
+- Save state:
+  - Dev pass forced Day3 with `guidance.welcomeSeen:false` to match the reported screenshot.
+  - Production preview pass used a fresh localStorage save.
+- Scenario:
+  - Click the welcome modal button by screen coordinate, not only by DOM locator.
+  - Verify the modal closes, objective bar appears, and `guidance.welcomeSeen:true` persists.
+  - Re-run Day1 into Day2, water the first of two crops, and verify the Day2 watering objective stays active until the second crop is watered.
+  - Open and close HUD panels for tasks, inventory, shop, and settings.
+  - Check phone-landscape objective bar placement.
+- Result: Passed in dev and production preview. Browser console/page error log was empty.
+- Bugs found:
+  - `modalManager.close()` was not reentrant-safe; an `onClose` handler that opened another modal could recurse.
+  - Day2 guidance jumped away from watering after the first crop was watered, even if another crop still needed water.
+- Fix:
+  - `modalManager.close()` now clears the current modal and close handler before invoking `onClose`.
+  - Day2 guidance continues returning the watering target while unwatered crops remain, but only attaches the one-time `momentId` before the moment is seen.
+- UX notes:
+  - Screenshot-class coordinate click hit `.welcome-start` and closed the modal.
+  - Production preview persisted `welcomeSeen:true` and displayed `先整理两块田`.
+  - Phone-landscape objective bar stayed clear of the farm grid: bottom 106 vs grid top 131.
+- Screenshots: one post-welcome screenshot emitted in Codex browser QA output; not archived under `docs/screens/`.
+- Follow-up backlog items:
+  - none from this regression pass.
+
+## 2026-06-14 20:08 - v1.1.5 migration welcome policy regression
+
+- Tester: Codex
+- Build target: Vite dev server at `http://127.0.0.1:5174/`
+- Viewport/device: desktop 1366x768
+- Save state:
+  - Synthetic SaveV1 day-three returning save.
+  - Synthetic SaveV1 untouched day-one starter save.
+- Scenario:
+  - Load a SaveV1 day-three save and verify migration creates in-memory SaveV2 guidance without opening the first-entry welcome.
+  - Load a completely untouched SaveV1 day-one save and verify the welcome still appears.
+- Result: Passed. Browser console/page error log was empty.
+- Bugs found:
+  - Existing-progress SaveV1 saves were previously migrated with `welcomeSeen:false`, causing first-entry onboarding to appear mid-save.
+- Fix:
+  - SaveV1 migration now marks `welcomeSeen:true` when the old save already has progress. Only a completely untouched day-one starter save keeps `welcomeSeen:false`.
+- UX notes:
+  - Day-three migrated save showed no welcome modal and displayed the current objective `去池塘钓鱼`.
+  - Untouched day-one migrated save still showed the welcome modal.
+- Screenshots: none.
+- Follow-up backlog items:
+  - none from this regression pass.
+
+## 2026-06-14 20:43 - v1.1.5 settings save-management smoke
+
+- Tester: Codex
+- Build target: Vite dev server at `http://127.0.0.1:5174/`
+- Viewport/device:
+  - desktop/default browser viewport
+  - phone landscape class 852x393
+- Save state:
+  - Fresh local save after clearing browser storage through the test page.
+  - Reset-to-new-farm flow from the settings modal.
+- Scenario:
+  - Close the fresh-save welcome panel and open settings.
+  - Verify the `存档管理` section shows `存档版本 v2`, `自动存档：开`, `立即存档`, `暂停自动存档`, and `重置存档`.
+  - Toggle `暂停自动存档`, confirm status changes to `自动存档：已暂停`, then click `立即存档` and verify the `已保存` feedback.
+  - Toggle `恢复自动存档` and confirm status returns to `自动存档：开`.
+  - Use the reset two-step confirmation from the save-management section.
+  - Reload after pausing autosave and verify the setting returns to `自动存档：开` because the pause is runtime-only.
+  - Check the settings modal at 852x393 landscape after compacting the layout.
+- Result: Passed. Browser console/page error log was empty.
+- Bugs found:
+  - Resetting from the settings modal could leave the new farm without the welcome panel until reload because guidance tried to open while the reset modal was still active.
+  - Short landscape modals could let the body content extend past the panel instead of scrolling inside the panel.
+- Fix:
+  - Guidance now retries the welcome render once the blocking modal has closed.
+  - Modal panels use `grid-template-rows: auto minmax(0, 1fr)`, and short-landscape settings spacing is compacted.
+- UX notes:
+  - `立即存档` remains available while autosave is paused.
+  - `暂停自动存档` only affects the current page session; reload restores autosave to on.
+  - At 852x393, the modal body stays inside the panel and scrolls internally (`clientHeight` 297, `scrollHeight` 406).
+- Screenshots: none.
+- Follow-up backlog items:
+  - none from this smoke pass.
