@@ -21,6 +21,9 @@ export const strings = {
   'settings.cancelReset': '取消',
   'settings.storageNote': '进度保存在当前浏览器和设备上',
   'settings.version': 'v1.1',
+  'settings.sound': '音效',
+  'settings.soundOn': '开',
+  'settings.soundOff': '关',
 
   'portrait.title': '横屏游玩体验最佳',
   'portrait.continue': '仍要继续',

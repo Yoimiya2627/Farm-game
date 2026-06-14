@@ -3,7 +3,7 @@
 - Project: Single-Player Farm Game
 - Working directory: `E:\e-qq-game-studio-plugin-game\.worktrees\implement-farm-game`
 - Branch/worktree: `implement-farm-game`
-- Last updated: 2026-06-14 14:52 +08:00
+- Last updated: 2026-06-14 15:52 +08:00
 - Status owner: Codex-maintained project dashboard
 
 ## Current Position
@@ -33,6 +33,8 @@ No networking, accounts, remote database, multiplayer, or server persistence are
 - `IMPLEMENTATION_PLAN.md` - original v1 milestone implementation plan.
 - `ITERATION_PLAYBOOK.md` - required process for future iterations.
 - `ROADMAP.md` - version roadmap from v1.1 through v2.0.
+- `CHANGELOG.md` - verified completed work and release notes.
+- `PLAYTEST_LOG.md` - durable manual QA session log.
 - `README.md` - run commands, save notes, and architecture summary.
 - `docs/screens/` - screenshot evidence from visual QA passes.
 - `tests/` - automated coverage for state, systems, persistence, UI models, and recent bug regressions.
@@ -60,7 +62,7 @@ No networking, accounts, remote database, multiplayer, or server persistence are
 
 ## Recent Fixes In Current Worktree
 
-These fixes are present in the working tree and should be preserved:
+These fixes were committed and pushed in `e5a4144`:
 
 - Production black-screen mitigation by forcing Phaser canvas rendering.
 - Farm plot pointer hit testing moved to native canvas coordinate checks.
@@ -72,34 +74,44 @@ These fixes are present in the working tree and should be preserved:
   - `出售成功 +¥{total}`
 - Regression tests added around hit testing, scene creation, popover behavior, fishing UI, and economy toasts.
 
+Current v1.1 work in progress:
+
+- `CHANGELOG.md` and `PLAYTEST_LOG.md` added.
+- `GAME_DESIGN.md` updated to make v1.1 audio and feedback part of the source-of-truth spec.
+- `SET_SOUND` action added for the existing `settings.sound` save field.
+- Settings panel now exposes an audio toggle.
+- `src/ui/audio.ts` added for lightweight WebAudio event feedback.
+- Browser smoke verified the settings audio toggle persists to `localStorage`.
+- Device-matrix screenshots captured under `docs/screens/v11/`.
+- Short-landscape fishing modal clipping was found and fixed.
+
 ## Current Git Working Tree
 
-As of 2026-06-14 14:52 +08:00, the worktree has uncommitted changes.
+As of 2026-06-14 15:52 +08:00, the worktree has uncommitted v1.1 changes.
 
 Modified files:
 
-- `src/data/balance.ts`
+- `BACKLOG.md`
+- `CHANGELOG.md`
+- `GAME_DESIGN.md`
+- `PLAYTEST_LOG.md`
+- `PROJECT_STATUS.md`
+- `docs/screens/v11/`
+- `src/core/dispatch.ts`
 - `src/data/strings.ts`
-- `src/game/FarmScene.ts`
-- `src/game/coords.ts`
 - `src/main.ts`
-- `src/ui/modals/fishing.ts`
-- `src/ui/popover.ts`
+- `src/systems/rootReducer.ts`
+- `src/ui/modals/settings.ts`
 - `src/ui/styles/global.css`
-- `src/ui/toasts.ts`
-- `tests/fishing-ui.test.ts`
-- `tests/popover-model.test.ts`
+- `tests/persistence.test.ts`
 - `tests/responsive.test.ts`
+- `tests/systems.test.ts`
 
 Untracked files:
 
-- `BACKLOG.md`
-- `PROJECT_STATUS.md`
-- `ROADMAP.md`
-- `tests/farm-hit-test.test.ts`
-- `tests/farm-scene-class.test.ts`
-- `tests/node-fs.d.ts`
-- `tests/toasts.test.ts`
+- `src/systems/settings.ts`
+- `src/ui/audio.ts`
+- `tests/audio.test.ts`
 
 Do not revert these changes unless the project owner explicitly asks for it.
 
@@ -114,23 +126,45 @@ Verified after moving the project to `E:\e-qq-game-studio-plugin-game` on 2026-0
   - Vite emitted a large chunk warning for the Phaser bundle. This is non-fatal and currently accepted.
 - `npm run check:layers` passed.
 
+Latest v1.1 partial verification on 2026-06-14 15:05 +08:00:
+
+- `npm test` passed.
+  - Test files: 15 passed.
+  - Tests: 60 passed.
+- `npm run build` passed after removing an unused audio constant.
+- `npm run check:layers` passed.
+- Browser smoke at `http://127.0.0.1:4175/` verified the settings audio toggle and save persistence.
+
+Latest v1.1 visual QA on 2026-06-14 15:50 +08:00:
+
+- Captured screenshots for 6 target viewports under `docs/screens/v11/`.
+- Browser automation observed no console errors.
+- Found and fixed fishing modal clipping on Mate60-class short landscape viewport.
+- Re-captured the Mate60 fishing screenshot and verified the primary button is fully visible.
+
+Latest v1.1 full machine verification on 2026-06-14 15:52 +08:00:
+
+- `npm test` passed.
+  - Test files: 15 passed.
+  - Tests: 61 passed.
+- `npm run build` passed.
+  - Vite emitted a large chunk warning for the Phaser bundle. This is non-fatal and currently accepted.
+- `npm run check:layers` passed.
+- `docs/screens/v11/` contains 36 PNG screenshots.
+
 ## Known Gaps
 
-- The project lacks a committed `CHANGELOG.md`.
-- The project lacks a committed `PLAYTEST_LOG.md`.
-- The maintenance docs `PROJECT_STATUS.md`, `BACKLOG.md`, and `ROADMAP.md` exist in the working tree but are not committed yet.
+- The v1.1 changes are not committed yet.
+- Actual audible speaker output still needs a physical or interactive browser check; headless automation verified wiring and settings persistence only.
 - The project has not yet been elevated into a full farm-life simulation with NPCs, orders, decorations, seasons, festivals, character progression, or deeper house upgrades.
 - Current v1 content is enough for a short loop, not a long-session retention loop.
-- The latest fixes are not committed yet.
 
 ## Recommended Immediate Next Step
 
-Begin v1.1 planning and release hygiene:
+Continue v1.1 polish and feedback:
 
-1. Create `CHANGELOG.md`.
-2. Create `PLAYTEST_LOG.md`.
-3. Review and preserve the current verified fixes.
-4. Start the v1.1 polish and feedback pass from `ROADMAP.md`.
+1. Commit and push the v1.1 foundation.
+2. Continue broader v1.1 feedback polish or perform a physical audio-listening check.
 
 Do not start v1.2 content expansion until v1.1 polish, QA, and release hygiene are complete.
 

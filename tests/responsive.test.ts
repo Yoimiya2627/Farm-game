@@ -18,4 +18,16 @@ describe('responsive rules', () => {
   pointer-events: none;
 }`);
   });
+
+  it('keeps the settings sound toggle in a stable touch-friendly row', () => {
+    expect(css).toContain('.settings-sound-row');
+    expect(css).toContain('grid-template-columns: 1fr auto');
+    expect(css).toContain('.settings-sound-toggle');
+  });
+
+  it('compacts fishing panels for short landscape phone viewports', () => {
+    expect(css).toContain('@media (max-height: 460px) and (orientation: landscape)');
+    expect(css).toContain('.fishing-modal .modal-body');
+    expect(css).toContain('min-height: 132px');
+  });
 });

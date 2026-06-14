@@ -1,7 +1,7 @@
 # Backlog
 
 - Project: Single-Player Farm Game
-- Last updated: 2026-06-14 14:42 +08:00
+- Last updated: 2026-06-14 15:50 +08:00
 - Process reference: `ITERATION_PLAYBOOK.md`
 
 ## How To Use This File
@@ -27,30 +27,6 @@ Every item should cite the spec section that owns the behavior. If no section ex
 
 ## Open Items
 
-### B-004 - P1 - release hygiene
-
-What: Add a changelog for verified completed work.
-
-Where: future `CHANGELOG.md`
-
-Evidence: The project has completed and verified fixes, but no player-facing or owner-facing changelog file.
-
-Proposed fix: Add `CHANGELOG.md` before the next release-style handoff. Include only completed and verified changes.
-
-Status: open
-
-### B-005 - P1 - playtest process
-
-What: Add a playtest log for manual QA sessions.
-
-Where: future `PLAYTEST_LOG.md`
-
-Evidence: Playtest findings have been discussed in chat, but not yet preserved in a durable file.
-
-Proposed fix: Add `PLAYTEST_LOG.md` with session date, device, build target, tested flow, bugs found, screenshots, and final verdict.
-
-Status: open
-
 ### B-006 - P1 - v1.1 polish
 
 What: Improve feedback for core economic actions.
@@ -59,33 +35,21 @@ Where: `GAME_DESIGN.md` sections 7.5, 9, 13; `src/ui/toasts.ts`; `src/ui/effects
 
 Evidence: Buy/sell amount toasts have been added, but the broader feedback layer is still minimal.
 
-Proposed fix: Define a small v1.1 feedback pass: planting, watering, harvesting, selling, task completion, and fishing should each have clear visual or toast feedback. Add tests for deterministic UI message helpers where practical.
+Proposed fix: Define a small v1.1 feedback pass: planting, watering, harvesting, selling, task completion, and fishing should each have clear visual, toast, or audio feedback. Add tests for deterministic UI message helpers where practical.
 
-Status: open
+Status: in-progress
 
 ### B-007 - P2 - v1.1 audio
 
 What: Add lightweight sound effects.
 
-Where: `GAME_DESIGN.md` section 14; future audio module.
+Where: `GAME_DESIGN.md` section 14; `src/ui/audio.ts`; settings panel.
 
-Evidence: Audio is currently listed as stretch direction, not implemented.
+Evidence: Audio was previously listed as stretch direction and `settings.sound` had no visible control.
 
 Proposed fix: Implement small WebAudio-generated blips for plant, water, harvest, sell, fish bite, catch, fail, and sleep. Respect first user gesture and `settings.sound`.
 
-Status: open
-
-### B-008 - P1 - mobile QA
-
-What: Run and record a fresh device-matrix screenshot pass after the recent interaction fixes.
-
-Where: `docs/screens/`; future `PLAYTEST_LOG.md`
-
-Evidence: Existing screenshots cover previous milestones. Recent interaction and popover changes should be rechecked visually.
-
-Proposed fix: Capture initial farm, plot popover, shop, house panel, and fishing panel on desktop 1366x768, desktop 1920x1080, iPhone 14 Pro landscape 852x393, Huawei Mate60-class landscape 906x420, and portrait fallback sizes.
-
-Status: open
+Status: in-progress
 
 ### B-009 - P2 - long-session content
 
@@ -123,19 +87,31 @@ Proposed fix: Use a lightweight order board as a bridge system: deliver crops/fi
 
 Status: open
 
-### B-012 - P2 - release hygiene
-
-What: Commit or otherwise preserve the recent verified fixes.
-
-Where: git working tree
-
-Evidence: Current working tree has modified and untracked files for recent gameplay and QA fixes.
-
-Proposed fix: Review the diff, ensure no unrelated changes are included, then commit after owner approval or the chosen branch workflow is confirmed.
-
-Status: open
-
 ## Done Items
+
+### B-004 - P1 - release hygiene
+
+What: Add a changelog for verified completed work.
+
+Where: `CHANGELOG.md`
+
+Evidence: The project had completed and verified fixes, but no player-facing or owner-facing changelog file.
+
+Resolution: Added `CHANGELOG.md` with an Unreleased v1.1 section and a v1 baseline stabilization record.
+
+Status: done
+
+### B-005 - P1 - playtest process
+
+What: Add a playtest log for manual QA sessions.
+
+Where: `PLAYTEST_LOG.md`
+
+Evidence: Playtest findings had been discussed in chat, but not yet preserved in a durable file.
+
+Resolution: Added `PLAYTEST_LOG.md` with a reusable session template and an initial command-line verification entry.
+
+Status: done
 
 ### B-001 - P1 - project maintenance
 
@@ -194,5 +170,29 @@ Where: `src/ui/toasts.ts`, `src/data/strings.ts`
 Evidence: Verified through tests and production-preview QA before this backlog was created.
 
 Resolution: Buy and sell events now show `购买成功 -¥{total}` and `出售成功 +¥{total}` toasts.
+
+Status: done
+
+### B-012 - P2 - release hygiene
+
+What: Commit or otherwise preserve the recent verified fixes.
+
+Where: git working tree and remote branch
+
+Evidence: The worktree previously had modified and untracked files for recent gameplay and QA fixes.
+
+Resolution: Committed `e5a4144 Stabilize farm interactions and add roadmap docs` and pushed branch `implement-farm-game` to `origin/implement-farm-game`.
+
+Status: done
+
+### B-008 - P1 - mobile QA
+
+What: Run and record a fresh device-matrix screenshot pass after the recent interaction fixes.
+
+Where: `docs/screens/v11/`; `PLAYTEST_LOG.md`
+
+Evidence: Existing screenshots covered previous milestones. Recent interaction, settings, and popover changes needed fresh visual QA.
+
+Resolution: Captured initial farm, settings, plot menu, shop, house panel, and fishing panel on desktop 1366x768, desktop 1920x1080, iPhone 14 Pro landscape 852x393, Huawei Mate60-class landscape 906x420, and portrait fallback sizes. Fixed a short-landscape fishing modal clipping issue and re-captured the Mate60 fishing screenshot.
 
 Status: done

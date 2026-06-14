@@ -27,6 +27,7 @@ The v1.0 draft had the right intent and architecture but was **not implementable
 | 12 | Save model lacked key name, schema, corruption behavior, autosave timing details. | §11 defines all of it, including a versioned schema and migration policy. |
 | 13 | House panel said "locked future upgrade slots" without count/wording. | Exactly two locked slots with fixed copy (§6.8). |
 | 14 | No scene composition guidance ("house, pond, paths, fence, grass, trees, sky or distant land") → layout would be improvised. | Deterministic 1280×720 coordinate map (§5). "Sky or distant land" resolved as a treeline band, not a sky horizon. |
+| 15 | v1 shipped as a playable loop but feedback and release hygiene were still thin. Audio was listed as stretch, and `settings.sound` existed without a UI control. | v1.1 is a polish and feedback pass: audio is in scope (§14), settings includes a sound toggle (§7.6), event feedback rules are explicit (§7.5, §9), and maintenance docs are part of acceptance (§15.4). |
 
 Everything from the v1.0 draft that was already decided is **kept**, notably: harvest returns a plot to *tilled* (replant without re-tilling); unwatered crops simply don't grow that night; landscape-first with the draft's device matrix; Phaser renders the world, DOM/CSS renders all UI; rules live outside Phaser scenes; localStorage saves; invalid actions are hidden/disabled rather than rejected.
 
@@ -62,7 +63,7 @@ Intended feel: modern, polished, relaxing — a cozy **miniature diorama**, like
 - The fastest crop (radish, 2 nights) demonstrates the full loop within a short playtest.
 - The player **cannot** soft-lock on day one — guaranteed by construction (§6.7), not by tuning luck.
 
-**Excluded from version one** (see §16): online play/accounts/databases, free character movement, NPC dialogue, building placement, interior decoration, livestock, multiplayer, weather, seasons, audio (stretch only), offline/real-time growth.
+**Excluded from version one** (see §16): online play/accounts/databases, free character movement, NPC dialogue, building placement, interior decoration, livestock, multiplayer, weather, seasons, offline/real-time growth.
 
 ## 4. Core loop
 
@@ -227,10 +228,13 @@ All five are visible and tracked in parallel from the start. Rewards are granted
 - One modal at a time (shop / inventory / tasks / house / fishing / settings); opening one closes popovers. Dim backdrop (tap to dismiss, except during fishing `waiting/bite`), centered card max-width 560 px, close button 44×44. On viewports < 700 px wide, modals become full-width bottom sheets (matches the draft's portrait guidance).
 
 ### 7.5 Toasts
-- Top-center, max 3 queued, 2000 ms each, never block input. Used for: errors (§12), task completions, autosave failure warnings, `已重新开始新的农场` after reset.
+- Top-center, max 3 queued, 2000 ms each, never block input. Used for: errors (§12), task completions, autosave failure warnings, `已重新开始新的农场` after reset, and shop transaction amounts.
+- v1.1 transaction feedback: buying shows `购买成功 -¥{total}`; selling shows `出售成功 +¥{total}`.
+- Avoid noisy duplicate toasts for every routine farming action. Tilling, planting, watering, harvesting, and sleeping rely primarily on visual feedback and audio (§9, §14); toasts are reserved for errors, rewards, transactions, and save/reset status.
 
 ### 7.6 Settings
-- Rows: `重置存档`（two-step: button → confirm dialog `将删除全部进度，无法恢复` with `确认重置`/`取消`）; static note `进度保存在当前浏览器和设备上`（kept from draft）; version line `v1.1`. A sound toggle appears only if audio (§14) is implemented.
+- Rows: `音效` toggle, `重置存档`（two-step: button → confirm dialog `将删除全部进度，无法恢复` with `确认重置`/`取消`）; static note `进度保存在当前浏览器和设备上`（kept from draft）; version line `v1.1`.
+- The sound toggle reads/writes `settings.sound`, autosaves the setting, and never requires a page refresh.
 
 ### 7.7 Touch & input rules
 - Every interactive DOM element ≥ **44×44** css px; primary actions and HUD icons **48×48**. Plot tap targets are the full cell. No hover-only affordances anywhere; hover may only *add* polish (e.g., cursor pointer, slight brighten).
@@ -245,8 +249,12 @@ Copy rules: sentence-style, active voice, an action keeps the same name through 
 | hud.day | 第 {n} 天 |
 | action.till / plant / water / harvest | 翻土 / 播种 / 浇水 / 收获 |
 | action.sleep | 睡觉，进入下一天 |
+| settings.sound | 音效 |
+| settings.soundOn / soundOff | 开 / 关 |
 | plot.watered | 今天已浇水，睡觉后生长 |
 | plot.unlock | 解锁 ¥{price} |
+| plot.buySeeds | 去商店买种子 |
+| shop.boughtToast / soldToast | 购买成功 -¥{total} / 出售成功 +¥{total} |
 | err.noEnergy | 体力不足，先去睡一觉吧 |
 | err.noCoins | 金币不够 |
 | err.noSeed | 没有这种种子了，去商店看看吧 |
@@ -358,7 +366,7 @@ dispatch(action):
   publish(r.events + t.events)                     // bus → toasts, scene effects
 ```
 
-Actions (complete v1 set): `TILL{plot}`, `PLANT{plot,cropId}`, `WATER{plot}`, `HARVEST{plot}`, `UNLOCK_PLOT{plot}`, `BUY_SEED{cropId,qty}`, `SELL_ITEM{itemId,qty}`, `SLEEP`, `FISH_CAST`, `FISH_RESOLVE{outcome:'early'|'hit'|'late'}`, `RESET_SAVE`.
+Actions (complete v1.1 set): `TILL{plot}`, `PLANT{plot,cropId}`, `WATER{plot}`, `HARVEST{plot}`, `UNLOCK_PLOT{plot}`, `BUY_SEED{cropId,qty}`, `SELL_ITEM{itemId,qty}`, `SLEEP`, `FISH_CAST`, `FISH_RESOLVE{outcome:'early'|'hit'|'late'}`, `SET_SOUND{enabled}`, `RESET_SAVE`.
 Error codes: `ERR_NO_ENERGY, ERR_NO_COINS, ERR_NO_SEED, ERR_NO_ITEMS, ERR_BAD_STATE, ERR_LOCKED`. UI maps codes → strings; systems never contain display text.
 Events: `TILLED, PLANTED, WATERED, HARVESTED, SOLD, BOUGHT, PLOT_UNLOCKED, DAY_STARTED, FISH_CAUGHT, FISH_FAILED, TASK_COMPLETED, TASKS_ALL_DONE, ACTION_FAILED, SAVE_FAILED, GAME_RESET`.
 
@@ -391,7 +399,7 @@ interface SaveV1 {
 ```
 
 - Crop/fish/seed/task **definitions** live only in `src/data/` config, never in the save (kept from draft).
-- Autosave: debounced **300 ms** after any committed action; **immediate** (no debounce) on SLEEP, UNLOCK_PLOT, BUY/SELL, RESET, and on `visibilitychange → hidden`.
+- Autosave: debounced **300 ms** after any committed action; **immediate** (no debounce) on SLEEP, UNLOCK_PLOT, BUY/SELL, SET_SOUND, RESET, and on `visibilitychange → hidden`.
 - Load on boot: missing key → new game. Parse/validate failure or `version` ≠ 1 → copy raw value to `farm_game_save_backup`, start a new game, toast `save.corrupt` (kept from draft: clear recovery path, never a dead end).
 - `localStorage` throwing (quota/private mode): keep playing in memory, toast `save.fail` **once**, retry silently on later saves (kept from draft: save failures never break the session).
 - Migration policy: any future schema change bumps `version` and adds a pure `migrateVnToVn+1` function; never silently reinterpret old data (see ITERATION_PLAYBOOK §6).
@@ -410,8 +418,32 @@ interface SaveV1 {
 ## 13. Performance targets
 - 60 fps target on the device matrix; all textures baked once at boot; no per-frame allocations in reconciliation; ≤ 30 concurrent particles/glints; first load < 3 s on a mid-range phone over fast Wi-Fi (Phaser's ~1 MB+ bundle is accepted; no other large deps).
 
-## 14. Audio (stretch — not part of v1 acceptance)
-If and only if everything else passes: tiny WebAudio-synthesized blips (plant, water, harvest+coin, bite, sleep chime), master toggle in settings (`settings.sound`, default on), no audio files, no autoplay before first user gesture.
+## 14. Audio (v1.1)
+
+Audio is part of the v1.1 polish pass. It must stay lightweight and deterministic from the player's point of view:
+
+- Use WebAudio-generated tones only. No audio files.
+- No autoplay before the first user gesture. The audio module may mount on boot, but it must unlock lazily after user input.
+- Respect `settings.sound`. When false, gameplay events produce no sound.
+- The setting defaults to true in new saves and can be toggled from the settings panel.
+- Sound must never block gameplay, dispatch, saving, or UI rendering. AudioContext creation failures are ignored silently.
+
+Event-to-sound mapping:
+
+| Event | Sound |
+|---|---|
+| `TILLED` | short dry soil tick |
+| `PLANTED` | soft seed pop |
+| `WATERED` | light water droplet |
+| `HARVESTED` | small harvest lift |
+| `BOUGHT` | soft spend click |
+| `SOLD` | coin chime |
+| `DAY_STARTED` | sleep/day chime |
+| `FISH_CAUGHT` | bright catch chime |
+| `FISH_FAILED` | low miss blip |
+| `TASK_COMPLETED` | short reward flourish |
+| `TASKS_ALL_DONE` | longer reward flourish |
+| `GAME_RESET` | neutral reset tap |
 
 ---
 
@@ -420,13 +452,14 @@ If and only if everything else passes: tiny WebAudio-synthesized blips (plant, w
 ### 15.1 Machine-checked (must all pass)
 1. `npm install && npm run build` succeeds with zero TypeScript errors; `npm run preview` serves a working game.
 2. `npx vitest run` green, including at minimum these named tests:
-   anti-softlock simulation (§6.7) · unwatered crop doesn't grow · watered crop grows exactly 1 · harvest → tilled & adds item · plant requires tilled+seed & decrements seed · insufficient energy blocks & leaves state unchanged · sleep resets energy/watered & day+1 · buy/sell math incl. insufficient cases · fishing early/hit/late outcomes with seeded RNG & energy spent on all paths · unlock plot pay/insufficient · each task completes once, reward granted exactly once · save round-trip deep-equals · corrupt save → fresh state + backup written.
+   anti-softlock simulation (§6.7) · unwatered crop doesn't grow · watered crop grows exactly 1 · harvest → tilled & adds item · plant requires tilled+seed & decrements seed · insufficient energy blocks & leaves state unchanged · sleep resets energy/watered & day+1 · buy/sell math incl. insufficient cases · fishing early/hit/late outcomes with seeded RNG & energy spent on all paths · unlock plot pay/insufficient · each task completes once, reward granted exactly once · sound setting updates and autosaves · audio event mapping respects `settings.sound` · save round-trip deep-equals · corrupt save → fresh state + backup written.
 3. `node scripts/check-layers.mjs` passes (no `phaser` import under systems/state/data).
 
 ### 15.2 Manual checklist (owner's list, binding)
 - Opens in a browser to a visible farm (never a blank or dashboard-like page).
 - Full loop playable: 买种子 → 翻土 → 播种 → 浇水 → 睡觉 → 成熟 → 收获 → 出售.
 - Fishing reachable from the pond; produces a fish or a clear failure; inventory updates.
+- Settings panel can toggle audio on/off; the value persists after refresh.
 - Task progress updates through normal play; all 5 completable in one session.
 - Refresh the page → progress persists. Reset save → clean start works.
 - Screenshot review on **all six** §8 matrix viewports: no UI covering the grid, no text overflow, no touch target under 44 px, popovers clamped on-screen, safe areas respected, the farm unmistakably reads as a farm. Required screenshots: initial farm, open plot menu, shop, house panel, fishing panel (kept from draft).
@@ -439,7 +472,14 @@ If and only if everything else passes: tiny WebAudio-synthesized blips (plant, w
 4. Do the UI panels and the scene share one palette (no "admin panel on top of a game" feeling)?
 5. Is there any visible motion that makes the farm feel alive (ripples, mature bob) without being noisy?
 
+### 15.4 Maintenance docs (v1.1 and later)
+- `PROJECT_STATUS.md` is updated after every meaningful development or QA pass.
+- `BACKLOG.md` reflects open and completed items.
+- `ROADMAP.md` reflects the active version target.
+- `CHANGELOG.md` records completed verified work only.
+- `PLAYTEST_LOG.md` records manual QA sessions and links screenshots when screenshots are captured.
+
 ---
 
 ## 16. Future versions (non-binding direction)
-House upgrades & storage/energy perks · sprinklers/tools · more crops & fish, fish 图鉴 from `stats.fishCaught` · NPC orders board, then neighbors/events · decorations & exterior cosmetics · capped offline progress · weather/seasons · audio polish. Sequencing and the change process live in `ITERATION_PLAYBOOK.md`. None of these may replace the v1 architecture; all require a spec change here first.
+House upgrades & storage/energy perks · sprinklers/tools · more crops & fish, fish 图鉴 from `stats.fishCaught` · NPC orders board, then neighbors/events · decorations & exterior cosmetics · capped offline progress · weather/seasons. Sequencing and the change process live in `ITERATION_PLAYBOOK.md`. None of these may replace the v1 architecture; all require a spec change here first.

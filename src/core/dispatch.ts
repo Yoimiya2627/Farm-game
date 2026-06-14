@@ -69,5 +69,6 @@ const immediateAutosaveActions = new Set<Action['type']>([
   'UNLOCK_PLOT',
   'BUY_SEED',
   'SELL_ITEM',
+  'SET_SOUND',
   'RESET_SAVE',
 ]);

@@ -571,6 +571,25 @@ button:disabled {
   display: grid;
 }
 
+.settings-sound-row {
+  min-height: 48px;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--panel-border);
+  background: rgba(255, 255, 255, 0.58);
+}
+
+.settings-label {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.settings-sound-toggle {
+  min-width: 64px;
+}
+
 .settings-reset-button {
   width: 100%;
 }
@@ -971,6 +990,36 @@ button:disabled {
 
   .toast-host {
     top: max(122px, calc(env(safe-area-inset-top) + 112px));
+  }
+}
+
+@media (max-height: 460px) and (orientation: landscape) {
+  .fishing-modal .modal-panel {
+    max-height: calc(100vh - 16px);
+  }
+
+  .fishing-modal .modal-body {
+    gap: 8px;
+    padding: 10px 12px 12px;
+  }
+
+  .fishing-pond {
+    min-height: 132px;
+  }
+
+  .fishing-water {
+    width: 128px;
+    height: 84px;
+  }
+
+  .fishing-bobber {
+    top: 28px;
+    left: 52px;
+  }
+
+  .fishing-status {
+    min-height: 44px;
+    padding: 9px 10px;
   }
 }
 

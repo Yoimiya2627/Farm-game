@@ -219,4 +219,22 @@ describe('pure systems', () => {
     expect(completed).toEqual(['t_plant']);
     expect(state.coins).toBe(100);
   });
+
+  it('updates the sound setting without changing gameplay resources', () => {
+    const state = newGameState(1);
+    const result = rootReducer(
+      state,
+      { type: 'SET_SOUND', enabled: false } as Action,
+      mulberry32(1),
+    );
+
+    if ('error' in result) {
+      throw new Error(result.error);
+    }
+
+    expect(result.state.settings.sound).toBe(false);
+    expect(result.state.coins).toBe(80);
+    expect(result.state.energy).toBe(100);
+    expect(result.events).toEqual([]);
+  });
 });

@@ -40,6 +40,9 @@ describe('persistence wiring', () => {
     expect(shouldAutosaveImmediately('UNLOCK_PLOT')).toBe(true);
     expect(shouldAutosaveImmediately('BUY_SEED')).toBe(true);
     expect(shouldAutosaveImmediately('SELL_ITEM')).toBe(true);
+    expect(shouldAutosaveImmediately('SET_SOUND' as Parameters<typeof shouldAutosaveImmediately>[0])).toBe(
+      true,
+    );
     expect(shouldAutosaveImmediately('RESET_SAVE')).toBe(true);
     expect(shouldAutosaveImmediately('TILL')).toBe(false);
     expect(shouldAutosaveImmediately('PLANT')).toBe(false);
@@ -138,6 +141,9 @@ describe('persistence wiring', () => {
 
   it('exposes the required settings copy', () => {
     expect(getSettingsCopy()).toMatchObject({
+      sound: '音效',
+      soundOn: '开',
+      soundOff: '关',
       reset: '重置存档',
       resetConfirm: '将删除全部进度，无法恢复',
       confirmReset: '确认重置',

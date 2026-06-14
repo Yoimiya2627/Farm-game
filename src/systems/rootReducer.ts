@@ -5,6 +5,7 @@ import type { GameState } from '../state/types';
 import { buySeed, sellItem } from './economy';
 import { harvest, plant, till, unlockPlot, water } from './farming';
 import { fishCast, fishResolve, type FishOutcome } from './fishing';
+import { setSound } from './settings';
 import { sleep } from './time';
 import { ok, type SystemResult } from './types';
 
@@ -19,6 +20,7 @@ export type Action =
   | { type: 'SLEEP' }
   | { type: 'FISH_CAST' }
   | { type: 'FISH_RESOLVE'; outcome: FishOutcome }
+  | { type: 'SET_SOUND'; enabled: boolean }
   | { type: 'RESET_SAVE'; now: number };
 
 export function rootReducer(state: GameState, action: Action, rng: () => number): SystemResult {
@@ -43,6 +45,8 @@ export function rootReducer(state: GameState, action: Action, rng: () => number)
       return fishCast(state);
     case 'FISH_RESOLVE':
       return fishResolve(state, action.outcome, rng);
+    case 'SET_SOUND':
+      return setSound(state, action.enabled);
     case 'RESET_SAVE':
       return ok(newGameState(action.now), [{ type: 'GAME_RESET' }]);
   }

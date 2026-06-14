@@ -21,6 +21,7 @@ import { openInventoryModal } from './ui/modals/inventory';
 import { openSettingsModal } from './ui/modals/settings';
 import { openShopModal } from './ui/modals/shop';
 import { openTasksModal } from './ui/modals/tasks';
+import { mountAudioFeedback } from './ui/audio';
 import { mountPlotPopover } from './ui/popover';
 import { mountPortraitFallback } from './ui/portrait';
 import { mountToasts } from './ui/toasts';
@@ -75,6 +76,7 @@ new Phaser.Game({
 if (uiRoot) {
   mountPortraitFallback(uiRoot);
   mountUiEffects(uiRoot, bus);
+  mountAudioFeedback({ bus, getSoundEnabled: () => store.getState().settings.sound });
   const toastApi = mountToasts(uiRoot, bus);
   if (loaded.recovered === 'corrupt-reset') {
     toastApi.show(t('save.corrupt'));
@@ -110,7 +112,7 @@ if (uiRoot) {
       openTasksModal({ store, modalManager });
     }
     if (panel === 'settings') {
-      openSettingsModal({ modalManager, dispatch });
+      openSettingsModal({ store, modalManager, dispatch });
     }
   });
   mountHouseModal({ store, modalManager, transition, closePopovers });
