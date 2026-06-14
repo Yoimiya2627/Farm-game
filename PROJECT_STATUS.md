@@ -3,7 +3,7 @@
 - Project: Single-Player Farm Game
 - Working directory: `E:\e-qq-game-studio-plugin-game\.worktrees\implement-farm-game`
 - Branch/worktree: `implement-farm-game`
-- Last updated: 2026-06-14 15:52 +08:00
+- Last updated: 2026-06-14 15:59 +08:00
 - Status owner: Codex-maintained project dashboard
 
 ## Current Position
@@ -74,7 +74,7 @@ These fixes were committed and pushed in `e5a4144`:
   - `出售成功 +¥{total}`
 - Regression tests added around hit testing, scene creation, popover behavior, fishing UI, and economy toasts.
 
-Current v1.1 work in progress:
+These v1.1 foundation changes were committed and pushed in `1fc6769`:
 
 - `CHANGELOG.md` and `PLAYTEST_LOG.md` added.
 - `GAME_DESIGN.md` updated to make v1.1 audio and feedback part of the source-of-truth spec.
@@ -87,33 +87,7 @@ Current v1.1 work in progress:
 
 ## Current Git Working Tree
 
-As of 2026-06-14 15:52 +08:00, the worktree has uncommitted v1.1 changes.
-
-Modified files:
-
-- `BACKLOG.md`
-- `CHANGELOG.md`
-- `GAME_DESIGN.md`
-- `PLAYTEST_LOG.md`
-- `PROJECT_STATUS.md`
-- `docs/screens/v11/`
-- `src/core/dispatch.ts`
-- `src/data/strings.ts`
-- `src/main.ts`
-- `src/systems/rootReducer.ts`
-- `src/ui/modals/settings.ts`
-- `src/ui/styles/global.css`
-- `tests/persistence.test.ts`
-- `tests/responsive.test.ts`
-- `tests/systems.test.ts`
-
-Untracked files:
-
-- `src/systems/settings.ts`
-- `src/ui/audio.ts`
-- `tests/audio.test.ts`
-
-Do not revert these changes unless the project owner explicitly asks for it.
+As of 2026-06-14 15:59 +08:00, the worktree is clean after pushing `1fc6769` to `origin/implement-farm-game`.
 
 ## Latest Verification
 
@@ -142,7 +116,7 @@ Latest v1.1 visual QA on 2026-06-14 15:50 +08:00:
 - Found and fixed fishing modal clipping on Mate60-class short landscape viewport.
 - Re-captured the Mate60 fishing screenshot and verified the primary button is fully visible.
 
-Latest v1.1 full machine verification on 2026-06-14 15:52 +08:00:
+Latest v1.1 full machine verification on 2026-06-14 15:57 +08:00:
 
 - `npm test` passed.
   - Test files: 15 passed.
@@ -154,7 +128,6 @@ Latest v1.1 full machine verification on 2026-06-14 15:52 +08:00:
 
 ## Known Gaps
 
-- The v1.1 changes are not committed yet.
 - Actual audible speaker output still needs a physical or interactive browser check; headless automation verified wiring and settings persistence only.
 - The project has not yet been elevated into a full farm-life simulation with NPCs, orders, decorations, seasons, festivals, character progression, or deeper house upgrades.
 - Current v1 content is enough for a short loop, not a long-session retention loop.
@@ -163,8 +136,8 @@ Latest v1.1 full machine verification on 2026-06-14 15:52 +08:00:
 
 Continue v1.1 polish and feedback:
 
-1. Commit and push the v1.1 foundation.
-2. Continue broader v1.1 feedback polish or perform a physical audio-listening check.
+1. Continue broader v1.1 feedback polish or perform a physical audio-listening check.
+2. Keep B-006/B-007 open until the feedback pass and audible sound check are complete.
 
 Do not start v1.2 content expansion until v1.1 polish, QA, and release hygiene are complete.
 
