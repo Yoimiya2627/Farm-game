@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { fishingTimings } from '../src/data/balance';
 import { newGameState } from '../src/state/initial';
 import { getFishingViewModel } from '../src/ui/modals/fishing';
 
@@ -27,5 +28,18 @@ describe('fishing UI model', () => {
     expect(getFishingViewModel(state, { phase: 'result', outcome: 'late' })).toMatchObject({
       status: '没抓住时机，鱼跑了…',
     });
+  });
+
+  it('uses a forgiving mobile fishing reaction window', () => {
+    expect(fishingTimings.reactionWindowMs).toBeGreaterThanOrEqual(1500);
+  });
+
+  it('keeps result retry actions on the stable fishing primary selector', async () => {
+    const fishingModule = await import('../src/ui/modals/fishing');
+    const getFishingActionClass = (fishingModule as Record<string, unknown>).getFishingActionClass;
+
+    expect(getFishingActionClass).toBeTypeOf('function');
+    expect((getFishingActionClass as (primary: boolean) => string)(true)).toContain('fishing-primary');
+    expect((getFishingActionClass as (primary: boolean) => string)(false)).not.toContain('fishing-primary');
   });
 });

@@ -1,6 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { t } from '../src/data/strings';
 import { newGameState } from '../src/state/initial';
 import { getPlotMenuModel } from '../src/ui/popover';
+
+const popoverSource = readFileSync(new URL('../src/ui/popover.ts', import.meta.url), 'utf8');
 
 describe('plot popover model', () => {
   it('offers only valid actions for common plot states', () => {
@@ -50,5 +54,53 @@ describe('plot popover model', () => {
       ),
     };
     expect(getPlotMenuModel(mature, 0).actions.map((action) => action.kind)).toEqual(['harvest']);
+  });
+
+  it('offers a shop action when a tilled plot has no available seeds', () => {
+    const fresh = newGameState(1);
+    const noSeeds = {
+      ...fresh,
+      inventory: {},
+      plots: fresh.plots.map((plot, index) => (index === 0 ? { status: 'tilled' as const } : plot)),
+    };
+
+    expect(getPlotMenuModel(noSeeds, 0).actions).toEqual([
+      { kind: 'shop', label: t('plot.buySeeds'), plot: 0 },
+    ]);
+  });
+
+  it('stops popover pointer events before they bubble into the farm scene', async () => {
+    const popoverModule = await import('../src/ui/popover');
+    const stopPopoverPropagation = (popoverModule as Record<string, unknown>).stopPopoverPropagation;
+
+    expect(stopPopoverPropagation).toBeTypeOf('function');
+
+    const event = { stopPropagation: vi.fn() };
+    (stopPopoverPropagation as (event: Event) => void)(event as unknown as Event);
+
+    expect(event.stopPropagation).toHaveBeenCalledOnce();
+  });
+
+  it('builds an input shield behind the popover so scene taps cannot leak through', async () => {
+    const popoverModule = await import('../src/ui/popover');
+    const createPopoverLayerElements = (popoverModule as Record<string, unknown>).createPopoverLayerElements;
+
+    expect(createPopoverLayerElements).toBeTypeOf('function');
+
+    const documentLike = {
+      createElement: vi.fn(() => ({ className: '' })),
+    };
+    const layers = (createPopoverLayerElements as (documentRef: Pick<Document, 'createElement'>) => {
+      shield: { className: string };
+      popover: { className: string };
+    })(documentLike as unknown as Pick<Document, 'createElement'>);
+
+    expect(documentLike.createElement).toHaveBeenCalledTimes(2);
+    expect(layers.shield.className).toBe('plot-popover-shield');
+    expect(layers.popover.className).toBe('plot-popover');
+  });
+
+  it('does not use a global pointerdown close handler that can close newly opened scene menus', () => {
+    expect(popoverSource).not.toContain("window.addEventListener('pointerdown'");
   });
 });

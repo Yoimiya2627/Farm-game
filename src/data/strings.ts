@@ -34,6 +34,8 @@ export const strings = {
   'shop.total': '合计 ¥{total}',
   'shop.sellAll': '全部出售',
   'shop.emptySell': '背包里还没有可以出售的东西',
+  'shop.boughtToast': '购买成功 -¥{total}',
+  'shop.soldToast': '出售成功 +¥{total}',
 
   'inventory.title': '背包',
   'inventory.empty': '背包空空如也，去商店买点种子吧',

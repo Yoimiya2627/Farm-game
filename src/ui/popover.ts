@@ -14,7 +14,8 @@ export type PlotMenuAction =
   | { kind: 'plant'; label: string; plot: number; cropId: CropId; owned: number }
   | { kind: 'water'; label: string; plot: number }
   | { kind: 'harvest'; label: string; plot: number }
-  | { kind: 'unlock'; label: string; plot: number; price: number };
+  | { kind: 'unlock'; label: string; plot: number; price: number }
+  | { kind: 'shop'; label: string; plot: number };
 
 export interface PlotMenuModel {
   plot: number;
@@ -24,6 +25,28 @@ export interface PlotMenuModel {
 
 export interface PlotPopoverController {
   close(): void;
+}
+
+export interface PopoverLayerElements {
+  shield: HTMLElement;
+  popover: HTMLElement;
+}
+
+const isolatedPopoverEvents = ['pointerdown', 'pointerup', 'pointercancel', 'touchstart', 'touchend', 'click'] as const;
+const shieldHoldEvents = ['pointerdown', 'pointerup', 'pointercancel', 'touchstart', 'touchend'] as const;
+
+export function stopPopoverPropagation(event: Event): void {
+  event.stopPropagation();
+}
+
+export function createPopoverLayerElements(
+  documentRef: Pick<Document, 'createElement'> = document,
+): PopoverLayerElements {
+  const shield = documentRef.createElement('div');
+  shield.className = 'plot-popover-shield';
+  const popover = documentRef.createElement('div');
+  popover.className = 'plot-popover';
+  return { shield, popover };
 }
 
 export function getPlotMenuModel(state: GameState, plot: number): PlotMenuModel {
@@ -54,8 +77,10 @@ export function getPlotMenuModel(state: GameState, plot: number): PlotMenuModel 
 
     return {
       plot,
-      statusLine: plantActions.length === 0 ? t('plot.buySeeds') : undefined,
-      actions: plantActions,
+      actions:
+        plantActions.length === 0
+          ? [{ kind: 'shop', label: t('plot.buySeeds'), plot }]
+          : plantActions,
     };
   }
 
@@ -89,7 +114,9 @@ export function mountPlotPopover(
   store: Store<GameState>,
   dispatch: (action: Action) => unknown,
   shouldIgnoreSceneTap: () => boolean = () => false,
+  openShop: () => void = () => undefined,
 ): PlotPopoverController {
+  let shield: HTMLElement | undefined;
   let popover: HTMLElement | undefined;
   let activePlot: number | undefined;
 
@@ -108,11 +135,6 @@ export function mountPlotPopover(
     render(detail.screenX, detail.screenY);
   });
 
-  window.addEventListener('pointerdown', (event) => {
-    if (popover && !popover.contains(event.target as Node)) {
-      close();
-    }
-  });
   window.addEventListener('resize', close);
   window.addEventListener('orientationchange', close);
 
@@ -129,19 +151,37 @@ export function mountPlotPopover(
     }
     const plot = activePlot;
     const model = getPlotMenuModel(store.getState(), plot);
+    shield?.remove();
     popover?.remove();
-    popover = document.createElement('div');
-    popover.className = 'plot-popover';
+    const layers = createPopoverLayerElements();
+    shield = layers.shield;
+    popover = layers.popover;
     popover.innerHTML = [
       `<div class="popover-title">#${plot + 1}</div>`,
       model.statusLine ? `<div class="popover-status">${model.statusLine}</div>` : '',
       ...model.actions.map(renderActionButton),
     ].join('');
-    root.append(popover);
+    root.append(shield, popover);
+    for (const eventName of shieldHoldEvents) {
+      shield.addEventListener(eventName, stopPopoverPropagation);
+    }
+    shield.addEventListener('click', (event) => {
+      stopPopoverPropagation(event);
+      close();
+    });
+    for (const eventName of isolatedPopoverEvents) {
+      popover.addEventListener(eventName, stopPopoverPropagation);
+    }
     positionPopover(popover, screenX + 12, screenY - 8);
 
     for (const button of popover.querySelectorAll<HTMLButtonElement>('[data-action-kind]')) {
       button.addEventListener('click', () => {
+        if (button.dataset.actionKind === 'shop') {
+          close();
+          openShop();
+          return;
+        }
+
         const action = actionFromButton(button, plot);
         if (!action) {
           close();
@@ -162,7 +202,9 @@ export function mountPlotPopover(
   }
 
   function close(): void {
+    shield?.remove();
     popover?.remove();
+    shield = undefined;
     popover = undefined;
     activePlot = undefined;
   }
@@ -214,6 +256,8 @@ function iconForAction(kind: PlotMenuAction['kind']): Parameters<typeof icon>[0]
       return 'harvest';
     case 'unlock':
       return 'lock';
+    case 'shop':
+      return 'shop';
   }
 }
 

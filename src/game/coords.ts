@@ -74,3 +74,41 @@ export function pondHitArea() {
     height: ry * 2,
   };
 }
+
+export type FarmHitTarget =
+  | { kind: 'plot'; plotIndex: number }
+  | { kind: 'house' }
+  | { kind: 'pond' };
+
+export function hitTestFarmTarget(point: { x: number; y: number }): FarmHitTarget | undefined {
+  for (let index = 0; index < gridCellCount(); index += 1) {
+    const rect = plotRect(index);
+    if (isPointInRect(point, rect)) {
+      return { kind: 'plot', plotIndex: index };
+    }
+  }
+
+  if (isPointInRect(point, farmLayout.house.footprint)) {
+    return { kind: 'house' };
+  }
+
+  const { cx, cy, rx, ry } = farmLayout.pond;
+  const normalizedX = (point.x - cx) / rx;
+  const normalizedY = (point.y - cy) / ry;
+  if (normalizedX * normalizedX + normalizedY * normalizedY <= 1) {
+    return { kind: 'pond' };
+  }
+
+  return undefined;
+}
+
+function gridCellCount(): number {
+  return farmLayout.grid.columns * farmLayout.grid.rows;
+}
+
+function isPointInRect(
+  point: { x: number; y: number },
+  rect: { x: number; y: number; width: number; height: number },
+): boolean {
+  return point.x >= rect.x && point.x <= rect.x + rect.width && point.y >= rect.y && point.y <= rect.y + rect.height;
+}

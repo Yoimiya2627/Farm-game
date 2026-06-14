@@ -6,7 +6,7 @@ import { createDispatcher } from './core/dispatch';
 import { mulberry32 } from './core/rng';
 import { createStore, type Store } from './core/store';
 import { t } from './data/strings';
-import { FarmScene } from './game/FarmScene';
+import { createFarmSceneClass } from './game/FarmScene';
 import { farmLayout } from './game/coords';
 import { palette } from './game/palette';
 import { hasInvalidStoredSave, load } from './state/save';
@@ -57,8 +57,10 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
+const FarmSceneClass = createFarmSceneClass({ store, bus });
+
 new Phaser.Game({
-  type: Phaser.AUTO,
+  type: Phaser.CANVAS,
   parent: 'game-root',
   width: farmLayout.canvas.width,
   height: farmLayout.canvas.height,
@@ -67,7 +69,7 @@ new Phaser.Game({
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
-  scene: [new FarmScene({ store, bus })],
+  scene: [FarmSceneClass],
 });
 
 if (uiRoot) {
@@ -81,6 +83,7 @@ if (uiRoot) {
     toastApi.show(t('save.fail'));
   }
   const modalManager = createModalManager(uiRoot);
+  const openShop = () => openShopModal({ store, modalManager, dispatch });
   let closePopovers: () => void = () => undefined;
   const transition = mountDayTransition(uiRoot, {
     store,
@@ -90,7 +93,7 @@ if (uiRoot) {
       closePopovers();
     },
   });
-  const popover = mountPlotPopover(uiRoot, store, dispatch, () => transition.isLocked());
+  const popover = mountPlotPopover(uiRoot, store, dispatch, () => transition.isLocked(), openShop);
   closePopovers = popover.close;
   mountHud(uiRoot, store, (panel) => {
     if (transition.isLocked()) {
@@ -98,7 +101,7 @@ if (uiRoot) {
     }
     closePopovers();
     if (panel === 'shop') {
-      openShopModal({ store, modalManager, dispatch });
+      openShop();
     }
     if (panel === 'inventory') {
       openInventoryModal({ store, modalManager });

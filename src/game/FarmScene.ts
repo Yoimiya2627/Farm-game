@@ -3,7 +3,7 @@ import type { EventBus } from '../core/bus';
 import type { Store } from '../core/store';
 import type { CropId } from '../data/crops';
 import type { GameState, Plot } from '../state/types';
-import { farmLayout, plotCenter, plotRect, pondHitArea } from './coords';
+import { farmLayout, hitTestFarmTarget, plotCenter, plotRect } from './coords';
 import { palette } from './palette';
 import { createFarmTextures, textureKeys } from './textures';
 
@@ -15,6 +15,14 @@ export type SceneTapDetail =
 export interface FarmSceneDeps {
   store: Store<GameState>;
   bus: EventBus;
+}
+
+export function createFarmSceneClass(deps: FarmSceneDeps): new () => FarmScene {
+  return class RuntimeFarmScene extends FarmScene {
+    constructor() {
+      super(deps);
+    }
+  };
 }
 
 interface PlotView {
@@ -33,6 +41,7 @@ export class FarmScene extends Phaser.Scene {
   private dirty = true;
   private unsubscribeStore: (() => void) | undefined;
   private eventUnsubscribers: Array<() => void> = [];
+  private removeCanvasInput: (() => void) | undefined;
 
   constructor({ store, bus }: FarmSceneDeps) {
     super('FarmScene');
@@ -44,7 +53,7 @@ export class FarmScene extends Phaser.Scene {
     createFarmTextures(this);
     this.composeFarm();
     this.createPlotViews();
-    this.createInputZones();
+    this.createCanvasInput();
 
     this.unsubscribeStore = this.store.subscribe(() => {
       this.dirty = true;
@@ -55,6 +64,7 @@ export class FarmScene extends Phaser.Scene {
     ];
     this.events.once('shutdown', () => {
       this.unsubscribeStore?.();
+      this.removeCanvasInput?.();
       for (const unsubscribe of this.eventUnsubscribers) {
         unsubscribe();
       }
@@ -165,47 +175,20 @@ export class FarmScene extends Phaser.Scene {
     }
   }
 
-  private createInputZones(): void {
-    for (let index = 0; index < 12; index += 1) {
-      const rect = plotRect(index);
-      this.add
-        .zone(rect.x + rect.width / 2, rect.y + rect.height / 2, rect.width, rect.height)
-        .setInteractive({ useHandCursor: true })
-        .on('pointerdown', () => {
-          const screen = this.canvasToScreen(rect.x + rect.width / 2, rect.y + rect.height / 2);
-          this.emitSceneTap({ kind: 'plot', plotIndex: index, ...screen });
-        });
-    }
+  private createCanvasInput(): void {
+    const canvas = this.game.canvas;
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = hitTestFarmTarget(this.screenToCanvas(event.clientX, event.clientY));
+      if (!target) {
+        return;
+      }
 
-    const { footprint } = farmLayout.house;
-    this.add
-      .zone(
-        footprint.x + footprint.width / 2,
-        footprint.y + footprint.height / 2,
-        footprint.width,
-        footprint.height,
-      )
-      .setInteractive({ useHandCursor: true })
-      .on('pointerdown', () => {
-        const screen = this.canvasToScreen(
-          footprint.x + footprint.width / 2,
-          footprint.y + footprint.height / 2,
-        );
-        this.emitSceneTap({ kind: 'house', ...screen });
-      });
+      event.preventDefault();
+      this.emitSceneTap({ ...target, screenX: event.clientX, screenY: event.clientY });
+    };
 
-    const { cx, cy, rx, ry } = farmLayout.pond;
-    const pondInput = pondHitArea();
-    this.add
-      .zone(cx, cy, rx * 2, ry * 2)
-      .setInteractive(
-        new Phaser.Geom.Ellipse(pondInput.x, pondInput.y, pondInput.width, pondInput.height),
-        Phaser.Geom.Ellipse.Contains,
-      )
-      .on('pointerdown', () => {
-        const screen = this.canvasToScreen(cx, cy);
-        this.emitSceneTap({ kind: 'pond', ...screen });
-      });
+    canvas.addEventListener('pointerdown', handlePointerDown, { passive: false });
+    this.removeCanvasInput = () => canvas.removeEventListener('pointerdown', handlePointerDown);
   }
 
   private reconcilePlots(state: GameState): void {
@@ -349,11 +332,11 @@ export class FarmScene extends Phaser.Scene {
     }
   }
 
-  private canvasToScreen(x: number, y: number): { screenX: number; screenY: number } {
+  private screenToCanvas(clientX: number, clientY: number): { x: number; y: number } {
     const rect = this.game.canvas.getBoundingClientRect();
     return {
-      screenX: rect.left + (x / farmLayout.canvas.width) * rect.width,
-      screenY: rect.top + (y / farmLayout.canvas.height) * rect.height,
+      x: ((clientX - rect.left) / rect.width) * farmLayout.canvas.width,
+      y: ((clientY - rect.top) / rect.height) * farmLayout.canvas.height,
     };
   }
 

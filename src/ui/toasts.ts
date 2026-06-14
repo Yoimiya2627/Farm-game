@@ -1,7 +1,7 @@
 import type { EventBus } from '../core/bus';
 import { t, type StringKey } from '../data/strings';
 import { tasks } from '../data/tasks';
-import type { ErrorCode } from '../state/types';
+import type { ErrorCode, GameEvent } from '../state/types';
 import { formatReward } from './rewards';
 
 const errorStringByCode: Record<ErrorCode, StringKey> = {
@@ -15,6 +15,15 @@ const errorStringByCode: Record<ErrorCode, StringKey> = {
 
 export interface ToastApi {
   show(message: string): void;
+}
+
+type EconomyToastEvent = Extract<GameEvent, { type: 'BOUGHT' | 'SOLD' }>;
+
+export function getEconomyToastMessage(event: EconomyToastEvent): string {
+  if (event.type === 'BOUGHT') {
+    return t('shop.boughtToast', { total: event.coins });
+  }
+  return t('shop.soldToast', { total: event.coins });
 }
 
 export function mountToasts(root: HTMLElement, bus: EventBus): ToastApi {
@@ -36,6 +45,8 @@ export function mountToasts(root: HTMLElement, bus: EventBus): ToastApi {
   };
 
   bus.subscribe('ACTION_FAILED', (event) => api.show(t(errorStringByCode[event.code])));
+  bus.subscribe('BOUGHT', (event) => api.show(getEconomyToastMessage(event)));
+  bus.subscribe('SOLD', (event) => api.show(getEconomyToastMessage(event)));
   bus.subscribe('TASK_COMPLETED', (event) => {
     const task = tasks.find((entry) => entry.id === event.taskId);
     if (task) {

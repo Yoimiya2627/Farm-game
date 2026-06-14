@@ -63,6 +63,15 @@ select {
 }
 
 #ui-root > * {
+  pointer-events: none;
+}
+
+#ui-root > .plot-popover-shield,
+#ui-root > .plot-popover,
+#ui-root > .toast-host,
+#ui-root > .modal-backdrop,
+#ui-root > .portrait-fallback,
+#ui-root > .day-transition {
   pointer-events: auto;
 }
 
@@ -84,6 +93,7 @@ select {
 
 .hud-status,
 .hud-actions,
+.plot-popover-shield,
 .plot-popover,
 .toast-host {
   pointer-events: auto;
@@ -168,6 +178,14 @@ select {
   font-weight: 800;
 }
 
+.plot-popover-shield {
+  position: fixed;
+  z-index: 19;
+  inset: 0;
+  background: transparent;
+  touch-action: none;
+}
+
 .plot-popover {
   position: fixed;
   z-index: 20;
@@ -177,6 +195,7 @@ select {
   border-radius: 8px;
   background: var(--panel);
   box-shadow: 0 8px 22px rgba(63, 58, 51, 0.22);
+  touch-action: manipulation;
 }
 
 .popover-title {
@@ -210,6 +229,7 @@ select {
   color: white;
   font-weight: 800;
   text-align: left;
+  touch-action: manipulation;
   cursor: pointer;
   transition: transform 120ms ease;
 }

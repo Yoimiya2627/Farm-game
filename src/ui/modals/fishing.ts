@@ -76,6 +76,10 @@ export function getFishingViewModel(
   };
 }
 
+export function getFishingActionClass(primary: boolean): string {
+  return primary ? 'primary-action fishing-primary' : 'secondary-action';
+}
+
 export function mountFishingModal({
   store,
   modalManager,
@@ -197,15 +201,16 @@ function openFishingModal({
       const actions = document.createElement('div');
       actions.className = 'modal-actions';
       actions.append(
-        resultButton(t('fish.again'), true, model.primaryDisabled, () => startCast()),
-        resultButton(t('fish.leave'), false, false, () => modalManager.close()),
+        resultButton(t('fish.again'), true, model.primaryDisabled, 'again', () => startCast()),
+        resultButton(t('fish.leave'), false, false, 'leave', () => modalManager.close()),
       );
       handle.body.append(actions);
       return;
     }
 
     const primary = document.createElement('button');
-    primary.className = 'primary-action fishing-primary';
+    primary.className = getFishingActionClass(true);
+    primary.dataset.fishingAction = phase.phase === 'idle' ? 'cast' : 'reel';
     primary.type = 'button';
     primary.disabled = model.primaryDisabled;
     primary.innerHTML = `${icon(phase.phase === 'idle' ? 'fish' : 'harvest')} <span>${model.primaryLabel}</span>`;
@@ -235,10 +240,12 @@ function resultButton(
   label: string,
   primary: boolean,
   disabled: boolean,
+  actionName: string,
   onClick: () => void,
 ): HTMLButtonElement {
   const button = document.createElement('button');
-  button.className = primary ? 'primary-action' : 'secondary-action';
+  button.className = getFishingActionClass(primary);
+  button.dataset.fishingAction = actionName;
   button.type = 'button';
   button.disabled = disabled;
   button.textContent = label;

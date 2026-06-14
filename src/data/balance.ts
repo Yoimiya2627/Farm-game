@@ -37,7 +37,7 @@ export const initialResources = {
 
 export const fishingTimings = {
   biteDelayMs: [1500, 4000],
-  reactionWindowMs: 1000,
+  reactionWindowMs: 1500,
 } as const;
 
 export const autosave = {
