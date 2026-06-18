@@ -50,6 +50,7 @@ export class FarmScene extends Phaser.Scene {
   private removeGuidanceHighlightListener: (() => void) | undefined;
   private guidanceHighlight: Phaser.GameObjects.Graphics | undefined;
   private guidanceHighlightTween: Phaser.Tweens.Tween | undefined;
+  private lastCanvasPointerDownAt = 0;
 
   constructor({ store, bus }: FarmSceneDeps) {
     super('FarmScene');
@@ -188,7 +189,7 @@ export class FarmScene extends Phaser.Scene {
 
   private createCanvasInput(): void {
     const canvas = this.game.canvas;
-    const handlePointerDown = (event: PointerEvent) => {
+    const handleCanvasTap = (event: PointerEvent | MouseEvent) => {
       const target = hitTestFarmTarget(this.screenToCanvas(event.clientX, event.clientY));
       if (!target) {
         return;
@@ -198,9 +199,23 @@ export class FarmScene extends Phaser.Scene {
       this.clearGuidanceHighlight();
       this.emitSceneTap({ ...target, screenX: event.clientX, screenY: event.clientY });
     };
+    const handlePointerDown = (event: PointerEvent) => {
+      this.lastCanvasPointerDownAt = Date.now();
+      handleCanvasTap(event);
+    };
+    const handleClick = (event: MouseEvent) => {
+      if (Date.now() - this.lastCanvasPointerDownAt < 250) {
+        return;
+      }
+      handleCanvasTap(event);
+    };
 
     canvas.addEventListener('pointerdown', handlePointerDown, { passive: false });
-    this.removeCanvasInput = () => canvas.removeEventListener('pointerdown', handlePointerDown);
+    canvas.addEventListener('click', handleClick);
+    this.removeCanvasInput = () => {
+      canvas.removeEventListener('pointerdown', handlePointerDown);
+      canvas.removeEventListener('click', handleClick);
+    };
   }
 
   private reconcilePlots(state: GameState): void {

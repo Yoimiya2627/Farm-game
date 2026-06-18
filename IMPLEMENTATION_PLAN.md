@@ -188,7 +188,7 @@ This plan implements the v1.1.5 spec in `GAME_DESIGN.md` §14.5. It must start o
 
 1. Add SaveV2 with `guidance: { welcomeSeen: boolean; seenMoments: Partial<Record<GuidanceMomentId, boolean>> }`.
 2. Keep the storage key `farm_game_save_v1`.
-3. Add `CURRENT_VERSION = 2` and `migrateV1ToV2(old)` with default `welcomeSeen: false` and `seenMoments: {}`.
+3. Add `CURRENT_VERSION = 2` and `migrateV1ToV2(old)` with `seenMoments: {}`. Set `welcomeSeen: false` only for a completely untouched day-one starter save; saves with existing progress migrate with `welcomeSeen: true` so returning players are not interrupted by first-entry onboarding.
 4. Ensure unknown future versions still use the corrupt-save backup path.
 5. Add migration tests using a real SaveV1-shaped blob, plus latest round-trip tests.
 

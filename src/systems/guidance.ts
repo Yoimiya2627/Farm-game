@@ -31,11 +31,11 @@ export function selectCurrentObjective(state: GameState): CurrentObjective {
     return objective('harvestReady', { type: 'focusPlot', plotIndices: maturePlots }, {
       current: maturePlots.length,
       target: maturePlots.length,
-    }, 'firstHarvestReady');
+    }, unseenMoment(state, 'firstHarvestReady'));
   }
 
   if (hasSellableInventory(state)) {
-    return objective('sellReady', { type: 'openShopSell' }, undefined, 'firstSaleReady');
+    return objective('sellReady', { type: 'openShopSell' }, undefined, unseenMoment(state, 'firstSaleReady'));
   }
 
   const firstDayPlots = firstUnlockedPlotIndices(state, 2);
@@ -74,13 +74,22 @@ export function selectCurrentObjective(state: GameState): CurrentObjective {
     return dayTwoGrowth;
   }
 
+  const unwateredPlots = plotIndices(state.plots, isUnwateredPlanted);
+  if (unwateredPlots.length > 0) {
+    return objective('waterCrops', { type: 'focusPlot', plotIndices: unwateredPlots });
+  }
+
   const tilledPlots = plotIndices(state.plots, (plot) => plot.status === 'tilled');
   if (tilledPlots.length > 0 && totalSeedCount(state) === 0) {
-    return objective('buySeeds', { type: 'openShopBuy' }, undefined, 'firstNoSeedsBuySeeds');
+    return objective('buySeeds', { type: 'openShopBuy' }, undefined, unseenMoment(state, 'firstNoSeedsBuySeeds'));
+  }
+
+  if (tilledPlots.length > 0 && totalSeedCount(state) > 0) {
+    return objective('plantSeeds', { type: 'focusPlot', plotIndices: tilledPlots });
   }
 
   if (!hasUrgentFarmWork(state) && state.energy >= energyCosts.fishCast) {
-    return objective('goFishing', { type: 'openFishing' }, undefined, 'firstFishingSuggestion');
+    return objective('goFishing', { type: 'openFishing' }, undefined, unseenMoment(state, 'firstFishingSuggestion'));
   }
 
   if (tasks.some((task) => !state.tasks[task.id].done)) {
@@ -114,6 +123,10 @@ export function markGuidanceMomentSeen(
       [momentId]: true,
     },
   };
+}
+
+function unseenMoment(state: GameState, momentId: GuidanceMomentId): GuidanceMomentId | undefined {
+  return state.guidance.seenMoments[momentId] ? undefined : momentId;
 }
 
 function dayTwoGrowthObjective(state: GameState): CurrentObjective | undefined {

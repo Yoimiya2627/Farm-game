@@ -61,6 +61,7 @@ export interface SaveManagementViewModel {
   versionLine: string;
   autosaveLabel: string;
   autosaveStatus: string;
+  autosaveLine: string;
   autosaveToggle: string;
   saveNow: string;
   note: string;
@@ -70,11 +71,15 @@ export function getSaveManagementViewModel(
   state: GameState,
   autosavePaused: boolean,
 ): SaveManagementViewModel {
+  const autosaveLabel = t('settings.autosave');
+  const autosaveStatus = t(autosavePaused ? 'settings.autosavePaused' : 'settings.autosaveOn');
+
   return {
     title: t('settings.saveManagement'),
     versionLine: t('settings.saveVersion', { version: state.version }),
-    autosaveLabel: t('settings.autosave'),
-    autosaveStatus: t(autosavePaused ? 'settings.autosavePaused' : 'settings.autosaveOn'),
+    autosaveLabel,
+    autosaveStatus,
+    autosaveLine: `${autosaveLabel}：${autosaveStatus}`,
     autosaveToggle: t(autosavePaused ? 'settings.resumeAutosave' : 'settings.pauseAutosave'),
     saveNow: t('settings.saveNow'),
     note: t('settings.autosaveNote'),
@@ -128,10 +133,12 @@ export function openSettingsModal({
 
     const saveMeta = document.createElement('div');
     saveMeta.className = 'settings-save-meta';
-    saveMeta.innerHTML = `
-      <span>${saveModel.versionLine}</span>
-      <span>${saveModel.autosaveLabel}：${saveModel.autosaveStatus}</span>
-    `;
+
+    const saveVersion = document.createElement('span');
+    saveVersion.textContent = saveModel.versionLine;
+    const autosaveStatus = document.createElement('span');
+    autosaveStatus.textContent = saveModel.autosaveLine;
+    saveMeta.append(saveVersion, autosaveStatus);
 
     const saveActions = document.createElement('div');
     saveActions.className = 'settings-save-actions';

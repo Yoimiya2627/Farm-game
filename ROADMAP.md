@@ -1,7 +1,7 @@
 # Roadmap
 
 - Project: Single-Player Farm Game
-- Last updated: 2026-06-14 14:48 +08:00
+- Last updated: 2026-06-19 00:03 +08:00
 - Process reference: `ITERATION_PLAYBOOK.md`
 - Design source of truth: `GAME_DESIGN.md`
 - Current project dashboard: `PROJECT_STATUS.md`
@@ -236,14 +236,14 @@ Read these files first:
 5. ITERATION_PLAYBOOK.md
 6. README.md
 
-Current target sequence: finish v1.1 - Polish & Feedback, then implement v1.1.5 - 新手引导与目标导航.
+Current target sequence: review and preserve v1.1.5 - 新手引导与目标导航, then plan v1.2 - 第一周可玩 demo after user confirmation.
 
-Do not add new crops, NPCs, seasons, house upgrades, decoration placement, location switching, networking, accounts, servers, or databases in v1.1 or v1.1.5.
+Do not add new crops, NPCs, seasons, house upgrades, decoration placement, location switching, networking, accounts, servers, or databases until v1.2 is explicitly started and speced. v1.1.5 remains a guidance and navigation layer only.
 
 Your job:
 1. Preserve the current verified fixes.
 2. Update GAME_DESIGN.md before behavior changes.
-3. Finish v1.1 verification before starting v1.1.5 code.
+3. Do not start v1.2 content until v1.1.5 guidance has been regression-tested and accepted.
 4. Keep Phaser as farm rendering and DOM/CSS as UI.
 5. Keep gameplay rules outside Phaser scenes.
 6. Keep user-facing Chinese strings in src/data/strings.ts.

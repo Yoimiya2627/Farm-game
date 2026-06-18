@@ -3,7 +3,7 @@
 - Project: Single-Player Farm Game
 - Working directory: `E:\e-qq-game-studio-plugin-game\.worktrees\implement-farm-game`
 - Branch/worktree: `implement-farm-game`
-- Last updated: 2026-06-14 20:08 +08:00
+- Last updated: 2026-06-19 00:05 +08:00
 - Status owner: Codex-maintained project dashboard
 
 ## Current Position
@@ -107,7 +107,9 @@ Current v1.1.5 implementation pass:
 
 ## Current Git Working Tree
 
-As of 2026-06-14 20:43 +08:00, this worktree contains the v1.1.5 guidance implementation, follow-up guidance/migration/settings bug fixes, save-management UI, and documentation updates. The changes are not yet committed.
+As of 2026-06-19 00:05 +08:00, this branch contains the v1.1.5 guidance implementation, follow-up guidance/migration/settings fixes, save-management UI, final guidance priority/input fixes, documentation updates, and v1.1.5 screenshot evidence.
+
+The branch should be committed and pushed after this final regression pass.
 
 ## Latest Verification
 
@@ -188,6 +190,38 @@ Latest v1.1.5 save-management verification on 2026-06-14 20:43 +08:00:
 - `npm run check:layers` passed.
 - Browser smoke at `http://127.0.0.1:5174/` verified the settings save-management section, immediate save feedback, autosave pause/resume, runtime-only pause reset after reload, reset confirmation, reset welcome behavior, and phone-landscape modal sizing.
 
+Latest v1.1.5 pre-push machine verification on 2026-06-18 23:05 +08:00:
+
+- `npm test` passed.
+  - Test files: 17 passed.
+  - Tests: 83 passed.
+- `npm run build` passed.
+  - Vite emitted the existing large chunk warning for the Phaser bundle. This is non-fatal and currently accepted.
+- `npm run check:layers` passed.
+- Dev server smoke at `http://127.0.0.1:5173/` returned HTTP 200.
+
+Latest v1.1.5 final regression verification on 2026-06-19 00:13 +08:00:
+
+- `npm test` passed.
+  - Test files: 18 passed.
+  - Tests: 91 passed.
+- `npm run build` passed.
+  - Vite emitted the existing large chunk warning for the Phaser bundle. This is non-fatal and currently accepted.
+- `npm run check:layers` passed.
+- Standard Playwright browser regression at `http://127.0.0.1:5173/` passed:
+  - fresh welcome and Day1 objective displayed;
+  - settings save-management showed `存档版本 v2` and `自动存档：开` with no placeholder leakage;
+  - real canvas clicks completed till -> plant -> water -> sleep -> Day2 growth -> water -> sleep -> harvest -> sell;
+  - Day2 growth guidance moment persisted when shown;
+  - sell feedback displayed `出售成功 +¥44`;
+  - already-seen one-time guidance moments no longer dispatch repeated moment acknowledgements;
+  - settings reset returned to the welcome panel;
+  - synthetic Day3 tilled plot with seeds selected planting guidance;
+  - synthetic Day3 unwatered crop selected watering guidance;
+  - synthetic SaveV1 progress save migrated in runtime to SaveV2 with `welcomeSeen:true` and no welcome modal;
+  - iPhone 14 Pro landscape-class viewport kept the CTA at 100x44 CSS px.
+- Screenshot evidence is stored under `docs/screens/v115/`.
+
 ## Known Gaps
 
 - Actual audible speaker output still needs a physical or interactive browser check; headless automation verified wiring and settings persistence only.
@@ -203,9 +237,10 @@ Largest current experience gaps:
 
 ## Recommended Immediate Next Step
 
-1. Let the user review v1.1.5 guidance in the browser.
-2. If accepted, start v1.2 first-week playable demo planning and implementation.
-3. Keep the physical/interactive audio-listening check as a small v1.1 polish follow-up if needed.
+1. Commit and push the final v1.1.5 regression fixes and screenshot evidence.
+2. Let the user review v1.1.5 guidance in the browser.
+3. If accepted, start v1.2 first-week playable demo planning and implementation.
+4. Keep the physical/interactive audio-listening check as a small v1.1 polish follow-up if needed.
 
 Do not start v1.2 content until the user confirms the v1.1.5 guidance behavior.
 

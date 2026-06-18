@@ -18,6 +18,22 @@ function withWelcomeSeen(state: GameState): GameState {
   };
 }
 
+function withSeenMoment(
+  state: GameState,
+  momentId: NonNullable<ReturnType<typeof selectCurrentObjective>['momentId']>,
+): GameState {
+  return {
+    ...state,
+    guidance: {
+      ...state.guidance,
+      seenMoments: {
+        ...state.guidance.seenMoments,
+        [momentId]: true,
+      },
+    },
+  };
+}
+
 describe('guidance objective selection', () => {
   it('selects welcome before any other objective when the welcome has not been seen', () => {
     const state = {
@@ -201,6 +217,41 @@ describe('guidance objective selection', () => {
     });
   });
 
+  it('guides planting after day one when a tilled plot and seeds are available', () => {
+    const state = {
+      ...withWelcomeSeen(newGameState(1)),
+      day: 3,
+      plots: newGameState(1).plots.map((plot, index) =>
+        index === 0 ? { status: 'tilled' as const } : plot,
+      ),
+      inventory: { [seedOf('radish')]: 1 },
+    };
+
+    expect(selectCurrentObjective(state)).toMatchObject({
+      id: 'plantSeeds',
+      cta: { type: 'focusPlot', plotIndices: [0] },
+    });
+  });
+
+  it('guides watering after day one when planted crops still need water', () => {
+    const state = {
+      ...withWelcomeSeen(newGameState(1)),
+      day: 3,
+      plots: newGameState(1).plots.map((plot, index) =>
+        index === 0
+          ? { status: 'planted' as const, cropId: 'radish' as const, growthDays: 1, wateredToday: false }
+          : plot,
+      ),
+      inventory: {},
+      energy: 50,
+    };
+
+    expect(selectCurrentObjective(state)).toMatchObject({
+      id: 'waterCrops',
+      cta: { type: 'focusPlot', plotIndices: [0] },
+    });
+  });
+
   it('guides buying seeds when there are tilled plots and no seeds', () => {
     const state = {
       ...withWelcomeSeen(newGameState(1)),
@@ -215,5 +266,68 @@ describe('guidance objective selection', () => {
       id: 'buySeeds',
       cta: { type: 'openShopBuy' },
     });
+  });
+
+  it('omits one-time moment ids after harvest, sell, buy, and fish moments are seen', () => {
+    const cases: Array<{
+      state: GameState;
+      id: ReturnType<typeof selectCurrentObjective>['id'];
+      momentId: NonNullable<ReturnType<typeof selectCurrentObjective>['momentId']>;
+    }> = [
+      {
+        state: {
+          ...withWelcomeSeen(newGameState(1)),
+          day: 3,
+          plots: newGameState(1).plots.map((plot, index) =>
+            index === 0 ? { status: 'mature' as const, cropId: 'radish' as const, growthDays: 2 } : plot,
+          ),
+        },
+        id: 'harvestReady',
+        momentId: 'firstHarvestReady',
+      },
+      {
+        state: {
+          ...withWelcomeSeen(newGameState(1)),
+          day: 3,
+          inventory: { [cropItemOf('radish')]: 1 },
+        },
+        id: 'sellReady',
+        momentId: 'firstSaleReady',
+      },
+      {
+        state: {
+          ...withWelcomeSeen(newGameState(1)),
+          day: 3,
+          plots: newGameState(1).plots.map((plot, index) =>
+            index === 0 ? { status: 'tilled' as const } : plot,
+          ),
+          inventory: { [seedOf('radish')]: 0 },
+        },
+        id: 'buySeeds',
+        momentId: 'firstNoSeedsBuySeeds',
+      },
+      {
+        state: {
+          ...withWelcomeSeen(newGameState(1)),
+          day: 3,
+          plots: newGameState(1).plots.map((plot, index) =>
+            index === 0
+              ? { status: 'planted' as const, cropId: 'radish' as const, growthDays: 1, wateredToday: true }
+              : plot,
+          ),
+          inventory: {},
+          energy: 50,
+        },
+        id: 'goFishing',
+        momentId: 'firstFishingSuggestion',
+      },
+    ];
+
+    for (const { state, id, momentId } of cases) {
+      expect(selectCurrentObjective(state)).toMatchObject({ id, momentId });
+      const repeated = selectCurrentObjective(withSeenMoment(state, momentId));
+      expect(repeated.id).toBe(id);
+      expect(repeated.momentId).toBeUndefined();
+    }
   });
 });

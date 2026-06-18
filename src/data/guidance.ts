@@ -32,6 +32,8 @@ export type GuidanceObjectiveId =
   | 'day1Sleep'
   | 'day2GrowthWatered'
   | 'day2GrowthUnwatered'
+  | 'plantSeeds'
+  | 'waterCrops'
   | 'buySeeds'
   | 'goFishing'
   | 'starterTasks'
@@ -68,6 +70,8 @@ export const guidanceObjectives = [
   objective('day1Sleep'),
   objective('day2GrowthWatered'),
   objective('day2GrowthUnwatered'),
+  objective('plantSeeds'),
+  objective('waterCrops'),
   objective('buySeeds'),
   objective('goFishing'),
   objective('starterTasks'),

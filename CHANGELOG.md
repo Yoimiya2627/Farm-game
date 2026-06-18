@@ -28,6 +28,12 @@ Fixed:
 - Fixed SaveV1 migration so returning saves with existing progress, such as day-three saves, do not show the first-entry welcome panel.
 - Fixed reset-to-new-farm guidance so the welcome panel can appear after the settings reset modal closes.
 - Fixed modal body sizing so short landscape viewports scroll modal content inside the panel instead of letting it overflow.
+- Fixed post-day-one guidance priority so tilled plots with seeds prompt planting, and unwatered planted crops prompt watering, before falling through to tasks or free play.
+- Fixed one-time guidance moments so they are marked and autosaved when shown, including the day-two growth prompt.
+- Fixed one-time guidance moments so already-seen harvest, sale, no-seed, fishing, and day-two prompts do not keep dispatching duplicate moment acknowledgements.
+- Fixed the settings save-management autosave status line so it renders clean text without leaked template placeholders.
+- Fixed short mobile landscape guidance CTA sizing so the visible button remains at least 44 CSS px tall.
+- Added a canvas click fallback with pointerdown de-duping so click-only browser automation and compatible click surfaces can open farm targets without double-firing normal pointer input.
 
 Verified:
 
@@ -36,6 +42,8 @@ Verified:
 - `npm run check:layers`
 - Browser playtest for fresh-save onboarding, day-one flow, day-two growth prompt, harvest/sell/fishing prompts, CTA routing, highlight rendering, save persistence, and desktop/mobile-landscape target-bar placement.
 - Browser smoke for settings save management: pause/resume autosave, immediate save feedback, reset confirmation, reset welcome behavior, and phone-landscape modal sizing.
+- Standard Playwright regression for fresh welcome, settings save-management text, real canvas plot clicks, plant/water/sleep/harvest/sell loop, Day2 guidance moment persistence, reset welcome behavior, SaveV1 runtime migration, Day3 plant/water guidance priority, and iPhone 14 Pro landscape CTA sizing.
+- Screenshot evidence captured under `docs/screens/v115/`.
 
 ### Documentation
 

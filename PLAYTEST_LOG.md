@@ -193,3 +193,48 @@ Use this file for manual QA and feel notes. Automated test results belong in `PR
 - Screenshots: none.
 - Follow-up backlog items:
   - none from this smoke pass.
+
+## 2026-06-19 00:03 - v1.1.5 pre-push regression
+
+- Tester: Codex
+- Build target: Vite dev server at `http://127.0.0.1:5173/`
+- Viewport/device:
+  - desktop 1366x768
+  - iPhone 14 Pro landscape class 852x393
+- Save state:
+  - fresh localStorage save for the full playthrough
+  - synthetic SaveV2 day-three saves for plant/water guidance priority checks
+  - synthetic SaveV1 day-three returning save for migration policy
+- Scenario:
+  - Fresh save welcome -> Day1 objective.
+  - Open settings and verify save-management text has `存档版本 v2` and `自动存档：开` without placeholder leakage.
+  - Click real canvas plots to till two plots, plant two radishes, water them, sleep, verify Day2 growth guidance, and confirm the day-two moment persists to save.
+  - Water on Day2, sleep to Day3, harvest two mature radishes, open sell guidance, sell all, and verify the sell toast includes the coin amount.
+  - Reset from settings and verify the welcome panel returns.
+  - Load synthetic Day3 tilled/save-with-seed state and verify guidance prompts planting.
+  - Load synthetic Day3 planted/unwatered state and verify guidance prompts watering.
+  - Load synthetic SaveV1 progress save and verify runtime migration to SaveV2 with `welcomeSeen:true` and no welcome modal.
+  - Check iPhone 14 Pro landscape-class CTA size is at least 44 CSS px.
+- Result: Passed with no browser console or page errors.
+- Bugs found:
+  - Post-Day1 guidance could fall through to tasks/free play while there was still obvious farm work.
+  - Day2 one-time growth guidance moment was not reliably autosaved when shown.
+  - One-time harvest, sale, buy-seed, and fishing guidance moments could keep returning their `momentId` after being seen.
+  - Settings save-management text still had dead `innerHTML` template code behind the final DOM text rendering.
+  - Short landscape guidance CTA had a smaller CSS minimum than the project touch target.
+  - Canvas input lacked a click fallback for click-only automation/browser surfaces.
+- Fix:
+  - Added `plantSeeds` and `waterCrops` guidance objectives after the Day2 moment and before task/free-play fallthrough.
+  - Marked guidance moments from the UI when shown and deferred the dispatch to avoid autosave races.
+  - Gated all one-time guidance moment ids so they are omitted after `guidance.seenMoments` records them.
+  - Removed the stale `innerHTML` settings meta path and kept the safe `textContent` rendering.
+  - Raised guidance CTA min-height to 44px in short landscape.
+  - Added canvas `click` fallback with pointerdown de-duping.
+- UX notes:
+  - The real canvas-click regression completed the loop through planting, watering, sleeping, harvesting, selling, and reset.
+  - Playwright automation needed to wait until the day-transition overlay was detached before clicking Day2 crops; this matches the intended input lock.
+  - Sell feedback showed `出售成功 +¥44`.
+- Screenshots:
+  - `docs/screens/v115/`
+- Follow-up backlog items:
+  - `B-014` - Start v1.2 first-week demo after v1.1.5 user review.

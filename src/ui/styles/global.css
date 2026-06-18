@@ -257,7 +257,7 @@ select {
 }
 
 .guidance-cta {
-  min-height: 38px;
+  min-height: 44px;
   max-width: 128px;
   padding: 8px 10px;
   border: 0;
@@ -1218,7 +1218,7 @@ button:disabled {
   }
 
   .guidance-cta {
-    min-height: 34px;
+    min-height: 44px;
     max-width: 104px;
     padding: 7px 8px;
     font-size: 12px;

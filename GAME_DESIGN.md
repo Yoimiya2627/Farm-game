@@ -559,8 +559,10 @@ This is guidance, not a forced tutorial. Other valid actions remain available. T
 
 - Mature crops take priority and guide the player to harvest.
 - If the player has sellable crops or fish, guide them to the shop sell tab.
-- If there is no urgent farm work and the player has enough energy, guide them to fishing as an optional income activity.
+- If planted crops still need water after day one, guide the player to water them before sleeping.
+- If there are tilled plots and available seeds after day one, guide the player to plant them.
 - If the player has tilled plots but no seeds, guide them to buy seeds.
+- If there is no urgent farm work and the player has enough energy, guide them to fishing as an optional income activity.
 - Starter tasks remain visible and useful, but the current-goal bar should avoid showing task-panel navigation when a more concrete farm action is available.
 
 ### 14.5.8 Goal selection priority
@@ -575,12 +577,14 @@ The current goal is computed by a pure selector from `GameState`; the current go
 6. day-one watering
 7. day-one sleeping
 8. day-two growth moment
-9. buy seeds
-10. fishing
-11. starter tasks
-12. free play
+9. water planted crops
+10. buy seeds
+11. plant available seeds
+12. fishing
+13. starter tasks
+14. free play
 
-Only `guidance.welcomeSeen` and `guidance.seenMoments` persist in SaveV2 (§11). All other current-goal state derives from the saveable gameplay state.
+Only `guidance.welcomeSeen` and `guidance.seenMoments` persist in SaveV2 (§11). All other current-goal state derives from the saveable gameplay state. One-time moment ids, such as first harvest, first sale, first no-seed prompt, first fishing suggestion, and day-two growth moments, should only be attached while that moment has not yet been seen.
 
 ### 14.5.9 v1.1.5 non-goals
 

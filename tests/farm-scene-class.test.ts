@@ -20,4 +20,11 @@ describe('farm scene registration', () => {
     expect(farmSceneSource).toContain('clearGuidanceHighlight');
     expect(farmSceneSource).not.toContain('selectCurrentObjective');
   });
+
+  it('keeps a click fallback for browser automation and click-only canvas input', () => {
+    expect(farmSceneSource).toContain("canvas.addEventListener('pointerdown'");
+    expect(farmSceneSource).toContain("canvas.addEventListener('click'");
+    expect(farmSceneSource).toContain("canvas.removeEventListener('click'");
+    expect(farmSceneSource).toContain('lastCanvasPointerDownAt');
+  });
 });

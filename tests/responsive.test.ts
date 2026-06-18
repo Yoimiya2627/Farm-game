@@ -49,5 +49,7 @@ describe('responsive rules', () => {
     expect(css).toContain('.guidance-objective');
     expect(css).toContain('@media (max-height: 460px) and (orientation: landscape)');
     expect(css).toContain('.guidance-objective');
+    expect(css).toContain('.guidance-cta');
+    expect(css).toContain('min-height: 44px');
   });
 });

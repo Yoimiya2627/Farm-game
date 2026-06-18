@@ -19,6 +19,21 @@ export interface GuidanceUiOptions {
   isLocked: () => boolean;
 }
 
+export function acknowledgeGuidanceMoment(
+  objective: CurrentObjective,
+  dispatch: (action: Action) => unknown,
+  schedule: (callback: () => void) => unknown = (callback) => window.setTimeout(callback, 0),
+): void {
+  const { momentId } = objective;
+  if (!momentId) {
+    return;
+  }
+
+  schedule(() => {
+    dispatch({ type: 'MARK_GUIDANCE_MOMENT', momentId });
+  });
+}
+
 export function mountGuidance(root: HTMLElement, options: GuidanceUiOptions): void {
   const layer = document.createElement('div');
   layer.className = 'guidance-layer';
@@ -86,6 +101,7 @@ export function mountGuidance(root: HTMLElement, options: GuidanceUiOptions): vo
     meta.append(button);
 
     card.append(copy, meta);
+    acknowledgeGuidanceMoment(objective, options.dispatch);
   }
 
   function openWelcomeIfNeeded(): void {

@@ -195,6 +195,14 @@ describe('persistence wiring', () => {
     });
   });
 
+  it('formats the autosave status line without leaking template placeholders', () => {
+    const model = getSaveManagementViewModel(newGameState(1), false);
+    const autosaveLine = (model as { autosaveLine?: string }).autosaveLine;
+
+    expect(autosaveLine).toBe(`${model.autosaveLabel}\uFF1A${model.autosaveStatus}`);
+    expect(autosaveLine).not.toContain('{');
+  });
+
   it('builds save management view models from state and autosave status', () => {
     expect(getSaveManagementViewModel(newGameState(1), false)).toMatchObject({
       versionLine: '存档版本 v2',
